@@ -12,6 +12,10 @@ import { authenticate, authorize } from "./auth.js";
 import path from "path";
 import fs from "fs";
 import upload from "./upload.js";
+import {
+  sendEmail,
+  verifyEmailService
+} from "./mailer.js";
 const app = express();
 const uploadDirectory = path.resolve("uploads");
 
@@ -22,6 +26,9 @@ if (!fs.existsSync(uploadDirectory)) {
 }
 const RESPONSE_TIME_MINUTES = 15;
 const ESCALATION_CHECK_INTERVAL_MS = 60 * 1000;
+const SLA_CHECK_INTERVAL_MS = 60 * 1000;
+
+
 
 /*
 |--------------------------------------------------------------------------
@@ -125,6 +132,75 @@ async function recordTicketActivity(
   );
 }
 
+
+async function calculateSlaDeadlines(
+  priority
+) {
+  const policy = await get(
+    `SELECT
+      response_minutes,
+      resolution_minutes
+    FROM sla_policies
+    WHERE priority = ?
+      AND active = 1`,
+    [priority]
+  );
+
+  if (!policy) {
+    throw new Error(
+      `No active SLA policy configured for priority ${priority}`
+    );
+  }
+
+  const now = Date.now();
+
+  return {
+    responseDueAt: new Date(
+      now +
+        Number(policy.response_minutes) *
+          60 *
+          1000
+    ).toISOString(),
+
+    resolutionDueAt: new Date(
+      now +
+        Number(policy.resolution_minutes) *
+          60 *
+          1000
+    ).toISOString()
+  };
+}
+
+async function createNotification({
+  userId = null,
+  teamId = null,
+  ticketId = null,
+  type,
+  title,
+  message
+}) {
+  return run(
+    `INSERT INTO notifications (
+      user_id,
+      team_id,
+      ticket_id,
+      type,
+      title,
+      message,
+      is_read
+    ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+    [
+      userId,
+      teamId,
+      ticketId,
+      type,
+      title,
+      message
+    ]
+  );
+}
+
+
 /*
 |--------------------------------------------------------------------------
 | Escalation Service
@@ -206,6 +282,160 @@ async function checkTicketEscalations() {
     );
   }
 }
+
+
+async function checkSlaBreaches() {
+  try {
+    const responseBreaches = await all(
+      `SELECT
+        id,
+        ticket_no,
+        assigned_team_id,
+        response_due_at
+      FROM tickets
+      WHERE first_response_at IS NULL
+        AND response_due_at IS NOT NULL
+        AND response_sla_breached = 0
+        AND datetime(response_due_at)
+          <= datetime('now')
+        AND status NOT IN (
+          'RESOLVED',
+          'CLOSED',
+          'REJECTED'
+        )`
+    );
+
+    for (const ticket of responseBreaches) {
+      const updateResult = await run(
+        `UPDATE tickets
+         SET
+           response_sla_breached = 1,
+           updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?
+           AND response_sla_breached = 0
+           AND first_response_at IS NULL`,
+        [ticket.id]
+      );
+
+      if (updateResult.changes > 0) {
+        await recordTicketActivity(
+          ticket.id,
+          null,
+          "RESPONSE_SLA_BREACHED",
+          {
+            responseDueAt:
+              ticket.response_due_at
+          }
+        );
+
+        await createNotification({
+          teamId: ticket.assigned_team_id,
+          ticketId: ticket.id,
+          type: "RESPONSE_SLA_BREACHED",
+          title: "Response SLA breached",
+          message:
+            `Response SLA has been breached for ${ticket.ticket_no}.`
+        });
+
+        await audit(
+          null,
+          "RESPONSE_SLA_BREACHED",
+          "TICKET",
+          ticket.id,
+          {
+            ticketNo: ticket.ticket_no,
+            responseDueAt:
+              ticket.response_due_at
+          }
+        );
+      }
+    }
+
+    const resolutionBreaches = await all(
+      `SELECT
+        id,
+        ticket_no,
+        raised_by,
+        assigned_team_id,
+        resolution_due_at
+      FROM tickets
+      WHERE resolved_at IS NULL
+        AND resolution_due_at IS NOT NULL
+        AND resolution_sla_breached = 0
+        AND datetime(resolution_due_at)
+          <= datetime('now')
+        AND status NOT IN (
+          'RESOLVED',
+          'CLOSED',
+          'REJECTED'
+        )`
+    );
+
+    for (const ticket of resolutionBreaches) {
+      const updateResult = await run(
+        `UPDATE tickets
+         SET
+           resolution_sla_breached = 1,
+           updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?
+           AND resolution_sla_breached = 0
+           AND resolved_at IS NULL`,
+        [ticket.id]
+      );
+
+      if (updateResult.changes > 0) {
+        await recordTicketActivity(
+          ticket.id,
+          null,
+          "RESOLUTION_SLA_BREACHED",
+          {
+            resolutionDueAt:
+              ticket.resolution_due_at
+          }
+        );
+
+        await createNotification({
+          teamId: ticket.assigned_team_id,
+          ticketId: ticket.id,
+          type: "RESOLUTION_SLA_BREACHED",
+          title: "Resolution SLA breached",
+          message:
+            `Resolution SLA has been breached for ${ticket.ticket_no}.`
+        });
+
+        await createNotification({
+          userId: ticket.raised_by,
+          ticketId: ticket.id,
+          type: "RESOLUTION_SLA_BREACHED",
+          title: "Ticket resolution delayed",
+          message:
+            `${ticket.ticket_no} has exceeded its resolution SLA.`
+        });
+
+        await audit(
+          null,
+          "RESOLUTION_SLA_BREACHED",
+          "TICKET",
+          ticket.id,
+          {
+            ticketNo: ticket.ticket_no,
+            resolutionDueAt:
+              ticket.resolution_due_at
+          }
+        );
+      }
+    }
+  } catch (error) {
+    console.error(
+      "SLA checker error:",
+      error
+    );
+  }
+}
+
+
+
+
 
 /*
 |--------------------------------------------------------------------------
@@ -552,29 +782,40 @@ app.post(
       const escalationDueAt =
         createEscalationDeadline();
 
+      const {
+        responseDueAt,
+        resolutionDueAt
+        } = await calculateSlaDeadlines(priority);
+
       const result = await run(
-        `INSERT INTO tickets (
-          title,
-          description,
-          category,
-          priority,
-          raised_by,
-          assigned_team_id,
-          status,
-          escalation_due_at,
-          escalation_level
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-        [
-          title.trim(),
-          description.trim(),
-          category,
-          priority,
-          req.user.id,
-          team.id,
-          "ASSIGNED",
-          escalationDueAt
-        ]
-      );
+  `INSERT INTO tickets (
+    title,
+    description,
+    category,
+    priority,
+    raised_by,
+    assigned_team_id,
+    status,
+    escalation_due_at,
+    escalation_level,
+    response_due_at,
+    resolution_due_at,
+    response_sla_breached,
+    resolution_sla_breached
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, 0)`,
+  [
+    title.trim(),
+    description.trim(),
+    category,
+    priority,
+    req.user.id,
+    team.id,
+    "ASSIGNED",
+    escalationDueAt,
+    responseDueAt,
+    resolutionDueAt
+  ]
+);
 
       const ticketNo =
         `DCB-${new Date().getFullYear()}-${String(
@@ -591,8 +832,47 @@ app.post(
         ]
       );
 
+      await createNotification({
+  teamId: team.id,
+  ticketId: result.id,
+  type: "TICKET_ASSIGNED",
+  title: "New ticket assigned",
+  message:
+    `${ticketNo} has been assigned to ${team.name}.`
+});
 
-      await recordTicketActivity(
+
+const teamRecipients = await all(
+  `SELECT email
+   FROM users
+   WHERE team_id = ?
+     AND role = 'TEAM'
+     AND active = 1`,
+  [team.id]
+);
+
+for (const recipient of teamRecipients) {
+  try {
+    await sendEmail({
+      to: recipient.email,
+      subject: `New ticket assigned: ${ticketNo}`,
+      text:
+        `${ticketNo} has been assigned to ${team.name}.\n\n` +
+        `Title: ${title.trim()}\n` +
+        `Priority: ${priority}\n` +
+        `Response deadline: ${responseDueAt}\n` +
+        `Resolution deadline: ${resolutionDueAt}`
+    });
+  } catch (emailError) {
+    console.error(
+      `Email failed for ${recipient.email}:`,
+      emailError.message
+    );
+  }
+}
+
+
+     await recordTicketActivity(
   result.id,
   req.user.id,
   "TICKET_CREATED",
@@ -601,7 +881,9 @@ app.post(
     title: title.trim(),
     priority,
     assignedTeamId: team.id,
-    assignedTeamName: team.name
+    assignedTeamName: team.name,
+    responseDueAt,
+    resolutionDueAt
   }
 );
 
@@ -1546,6 +1828,26 @@ app.patch(
         Number(ticket.assigned_team_id) !==
         Number(teamId);
 
+      const priorityChanged =
+  ticket.priority !== priority;
+
+let responseDueAt =
+  ticket.response_due_at;
+
+let resolutionDueAt =
+  ticket.resolution_due_at;
+
+if (priorityChanged) {
+  const deadlines =
+    await calculateSlaDeadlines(priority);
+
+  responseDueAt =
+    deadlines.responseDueAt;
+
+  resolutionDueAt =
+    deadlines.resolutionDueAt;
+}
+
       let escalationDueAt =
         ticket.escalation_due_at;
 
@@ -1555,68 +1857,92 @@ app.patch(
       }
 
       await run(
-        `UPDATE tickets
-         SET
-           assigned_team_id = ?,
-           priority = ?,
-           status = ?,
-           admin_remark = ?,
-           updated_at = CURRENT_TIMESTAMP,
+  `UPDATE tickets
+   SET
+     assigned_team_id = ?,
+     priority = ?,
+     status = ?,
+     admin_remark = ?,
 
-           first_response_at =
-             CASE
-               WHEN ? = 1
-               THEN NULL
-               ELSE first_response_at
-             END,
+     response_due_at = ?,
+     resolution_due_at = ?,
 
-           escalation_due_at =
-             CASE
-               WHEN ? = 1
-               THEN ?
-               ELSE escalation_due_at
-             END,
+     response_sla_breached =
+       CASE
+         WHEN ? = 1
+         THEN 0
+         ELSE response_sla_breached
+       END,
 
-           escalated_at =
-             CASE
-               WHEN ? = 1
-               THEN NULL
-               ELSE escalated_at
-             END,
+     resolution_sla_breached =
+       CASE
+         WHEN ? = 1
+         THEN 0
+         ELSE resolution_sla_breached
+       END,
 
-           escalation_level =
-             CASE
-               WHEN ? = 1
-               THEN 0
-               ELSE escalation_level
-             END,
+     updated_at = CURRENT_TIMESTAMP,
 
-           escalation_message =
-             CASE
-               WHEN ? = 1
-               THEN NULL
-               ELSE escalation_message
-             END
+     first_response_at =
+       CASE
+         WHEN ? = 1
+         THEN NULL
+         ELSE first_response_at
+       END,
 
-         WHERE id = ?`,
-        [
-          team.id,
-          priority,
-          status,
-          adminRemark?.trim() || null,
+     escalation_due_at =
+       CASE
+         WHEN ? = 1
+         THEN ?
+         ELSE escalation_due_at
+       END,
 
-          teamChanged ? 1 : 0,
+     escalated_at =
+       CASE
+         WHEN ? = 1
+         THEN NULL
+         ELSE escalated_at
+       END,
 
-          teamChanged ? 1 : 0,
-          escalationDueAt,
+     escalation_level =
+       CASE
+         WHEN ? = 1
+         THEN 0
+         ELSE escalation_level
+       END,
 
-          teamChanged ? 1 : 0,
-          teamChanged ? 1 : 0,
-          teamChanged ? 1 : 0,
+     escalation_message =
+       CASE
+         WHEN ? = 1
+         THEN NULL
+         ELSE escalation_message
+       END
 
-          req.params.id
-        ]
-      );
+   WHERE id = ?`,
+  [
+    team.id,
+    priority,
+    status,
+    adminRemark?.trim() || null,
+
+    responseDueAt,
+    resolutionDueAt,
+
+    priorityChanged ? 1 : 0,
+    priorityChanged ? 1 : 0,
+
+    teamChanged ? 1 : 0,
+
+    teamChanged ? 1 : 0,
+    escalationDueAt,
+
+    teamChanged ? 1 : 0,
+    teamChanged ? 1 : 0,
+    teamChanged ? 1 : 0,
+
+    req.params.id
+  ]
+);
 
       await recordTicketActivity(
   ticket.id,
@@ -2297,6 +2623,335 @@ app.get(
 
 
 
+app.get(
+  "/api/notifications",
+  authenticate,
+  async (req, res) => {
+    try {
+      const conditions = [];
+      const parameters = [];
+
+      conditions.push("n.user_id = ?");
+      parameters.push(req.user.id);
+
+      if (req.user.teamId) {
+        conditions.push("n.team_id = ?");
+        parameters.push(req.user.teamId);
+      }
+
+      const notifications = await all(
+        `SELECT
+          n.*,
+          tk.ticket_no
+        FROM notifications n
+        LEFT JOIN tickets tk
+          ON tk.id = n.ticket_id
+        WHERE (
+          ${conditions.join(" OR ")}
+        )
+        ORDER BY n.created_at DESC
+        LIMIT 100`,
+        parameters
+      );
+
+      const unreadResult = await get(
+        `SELECT COUNT(*) AS count
+         FROM notifications n
+         WHERE (
+           ${conditions.join(" OR ")}
+         )
+           AND n.is_read = 0`,
+        parameters
+      );
+
+      return res.json({
+        unread:
+          Number(unreadResult?.count) || 0,
+        notifications
+      });
+    } catch (error) {
+      console.error(
+        "Load notifications error:",
+        error
+      );
+
+      return res.status(500).json({
+        message:
+          "Unable to load notifications"
+      });
+    }
+  }
+);
+
+
+app.patch(
+  "/api/notifications/read-all",
+  authenticate,
+  async (req, res) => {
+    try {
+      if (req.user.teamId) {
+        await run(
+          `UPDATE notifications
+           SET is_read = 1
+           WHERE user_id = ?
+              OR team_id = ?`,
+          [
+            req.user.id,
+            req.user.teamId
+          ]
+        );
+      } else {
+        await run(
+          `UPDATE notifications
+           SET is_read = 1
+           WHERE user_id = ?`,
+          [req.user.id]
+        );
+      }
+
+      return res.json({
+        message:
+          "All notifications marked as read"
+      });
+    } catch (error) {
+      console.error(
+        "Read-all notifications error:",
+        error
+      );
+
+      return res.status(500).json({
+        message:
+          "Unable to update notifications"
+      });
+    }
+  }
+);
+
+
+
+app.patch(
+  "/api/notifications/:id/read",
+  authenticate,
+  async (req, res) => {
+    try {
+      const notification = await get(
+        `SELECT *
+         FROM notifications
+         WHERE id = ?`,
+        [req.params.id]
+      );
+
+      if (!notification) {
+        return res.status(404).json({
+          message: "Notification not found"
+        });
+      }
+
+      const allowed =
+        Number(notification.user_id) ===
+          Number(req.user.id) ||
+        (
+          req.user.teamId &&
+          Number(notification.team_id) ===
+            Number(req.user.teamId)
+        );
+
+      if (!allowed) {
+        return res.status(403).json({
+          message: "Access denied"
+        });
+      }
+
+      await run(
+        `UPDATE notifications
+         SET is_read = 1
+         WHERE id = ?`,
+        [notification.id]
+      );
+
+      return res.json({
+        message:
+          "Notification marked as read"
+      });
+    } catch (error) {
+      console.error(
+        "Read notification error:",
+        error
+      );
+
+      return res.status(500).json({
+        message:
+          "Unable to update notification"
+      });
+    }
+  }
+);
+
+
+
+
+app.get(
+  "/api/reports/sla",
+  authenticate,
+  authorize(
+    "ADMIN",
+    "SUPER_ADMIN"
+  ),
+  async (req, res) => {
+    try {
+      const totals = await get(
+        `SELECT
+          COUNT(*) AS total,
+
+          SUM(
+            CASE
+              WHEN response_sla_breached = 1
+              THEN 1 ELSE 0
+            END
+          ) AS response_breached,
+
+          SUM(
+            CASE
+              WHEN resolution_sla_breached = 1
+              THEN 1 ELSE 0
+            END
+          ) AS resolution_breached,
+
+          SUM(
+            CASE
+              WHEN first_response_at IS NOT NULL
+                AND response_sla_breached = 0
+              THEN 1 ELSE 0
+            END
+          ) AS response_met,
+
+          SUM(
+            CASE
+              WHEN resolved_at IS NOT NULL
+                AND resolution_sla_breached = 0
+              THEN 1 ELSE 0
+            END
+          ) AS resolution_met
+        FROM tickets`
+      );
+
+      const teamPerformance = await all(
+        `SELECT
+          COALESCE(tm.name, 'Unassigned')
+            AS team,
+
+          COUNT(*) AS total,
+
+          ROUND(
+            AVG(
+              CASE
+                WHEN tk.first_response_at
+                  IS NOT NULL
+                THEN (
+                  julianday(
+                    tk.first_response_at
+                  ) -
+                  julianday(
+                    tk.created_at
+                  )
+                ) * 24 * 60
+              END
+            ),
+            2
+          ) AS average_response_minutes,
+
+          ROUND(
+            AVG(
+              CASE
+                WHEN tk.resolved_at
+                  IS NOT NULL
+                THEN (
+                  julianday(
+                    tk.resolved_at
+                  ) -
+                  julianday(
+                    tk.created_at
+                  )
+                ) * 24 * 60
+              END
+            ),
+            2
+          ) AS average_resolution_minutes,
+
+          SUM(
+            tk.response_sla_breached
+          ) AS response_breaches,
+
+          SUM(
+            tk.resolution_sla_breached
+          ) AS resolution_breaches
+
+        FROM tickets tk
+        LEFT JOIN teams tm
+          ON tm.id =
+            tk.assigned_team_id
+
+        GROUP BY
+          tk.assigned_team_id,
+          tm.name
+
+        ORDER BY total DESC`
+      );
+
+      const total =
+        Number(totals.total) || 0;
+
+      const responseMet =
+        Number(totals.response_met) || 0;
+
+      const responseBreached =
+        Number(
+          totals.response_breached
+        ) || 0;
+
+      const completedResponseCount =
+        responseMet +
+        responseBreached;
+
+      const responseMetPercentage =
+        completedResponseCount > 0
+          ? Number(
+              (
+                responseMet /
+                completedResponseCount *
+                100
+              ).toFixed(2)
+            )
+          : 0;
+
+      return res.json({
+        total,
+        responseMet,
+        responseBreached,
+        resolutionMet:
+          Number(
+            totals.resolution_met
+          ) || 0,
+        resolutionBreached:
+          Number(
+            totals.resolution_breached
+          ) || 0,
+        responseMetPercentage,
+        teamPerformance
+      });
+    } catch (error) {
+      console.error(
+        "SLA report error:",
+        error
+      );
+
+      return res.status(500).json({
+        message:
+          "Unable to load SLA report"
+      });
+    }
+  }
+);
 
 
 
@@ -2337,6 +2992,7 @@ app.use((error, req, res, next) => {
 
 await init();
 
+
 /*
  * Check immediately when the server starts.
  * This catches tickets that became overdue
@@ -2348,6 +3004,15 @@ const escalationInterval = setInterval(
   checkTicketEscalations,
   ESCALATION_CHECK_INTERVAL_MS
 );
+
+await checkSlaBreaches();
+
+const slaInterval = setInterval(
+  checkSlaBreaches,
+  SLA_CHECK_INTERVAL_MS
+);
+
+slaInterval.unref();
 
 /*
  * Prevent the interval itself from unnecessarily

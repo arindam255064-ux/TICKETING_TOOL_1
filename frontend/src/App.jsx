@@ -25,6 +25,10 @@ import ActivityTimeline
 from
 "./components/ActivityTimeline";
 
+
+import NotificationBell
+  from "./components/NotificationBell";
+
 /*
 |--------------------------------------------------------------------------
 | Local Storage
@@ -337,6 +341,8 @@ export default function App() {
                 Administration
             </Link>
             )}
+
+            <NotificationBell />
 
           <span>
             {user.name} · {user.role}
@@ -2374,50 +2380,95 @@ function Details({ user }) {
           </p>
 
           <p>
-            <b>Created:</b>{" "}
-            {formatDateTime(
-              ticket.created_at
-            )}
-          </p>
+  <b>Created:</b>{" "}
+  {formatDateTime(ticket.created_at)}
+</p>
 
-          <p>
-            <b>
-              Response deadline:
-            </b>{" "}
-            {formatDateTime(
-              ticket.escalation_due_at
-            )}
-          </p>
+{/* NEW SLA SECTION */}
 
-          <p>
-            <b>
-              First response:
-            </b>{" "}
-            {ticket.first_response_at
-              ? formatDateTime(
-                  ticket.first_response_at
-                )
-              : "Not received"}
-          </p>
+<p>
+  <b>Response SLA deadline:</b>{" "}
+  {ticket.response_due_at
+    ? formatDateTime(
+        ticket.response_due_at
+      )
+    : "Not available"}
+</p>
 
-          <p>
-            <b>
-              Escalation level:
-            </b>{" "}
-            {ticket.escalation_level ||
-              0}
-          </p>
+<p>
+  <b>Resolution SLA deadline:</b>{" "}
+  {ticket.resolution_due_at
+    ? formatDateTime(
+        ticket.resolution_due_at
+      )
+    : "Not available"}
+</p>
 
-          <p>
-            <b>
-              Escalated at:
-            </b>{" "}
-            {ticket.escalated_at
-              ? formatDateTime(
-                  ticket.escalated_at
-                )
-              : "Not escalated"}
-          </p>
+<p>
+  <b>Response SLA:</b>{" "}
+  <span
+    className={
+      ticket.response_sla_breached
+        ? "badge escalation-badge"
+        : "badge response-badge"
+    }
+  >
+    {ticket.response_sla_breached
+      ? "BREACHED"
+      : ticket.first_response_at
+      ? "MET"
+      : "RUNNING"}
+  </span>
+</p>
+
+<p>
+  <b>Resolution SLA:</b>{" "}
+  <span
+    className={
+      ticket.resolution_sla_breached
+        ? "badge escalation-badge"
+        : "badge response-badge"
+    }
+  >
+    {ticket.resolution_sla_breached
+      ? "BREACHED"
+      : ticket.resolved_at
+      ? "MET"
+      : "RUNNING"}
+  </span>
+</p>
+
+{/* EXISTING ESCALATION SECTION */}
+
+<p>
+  <b>Response deadline:</b>{" "}
+  {formatDateTime(
+    ticket.escalation_due_at
+  )}
+</p>
+
+<p>
+  <b>First response:</b>{" "}
+  {ticket.first_response_at
+    ? formatDateTime(
+        ticket.first_response_at
+      )
+    : "Not received"}
+</p>
+
+<p>
+  <b>Escalation level:</b>{" "}
+  {ticket.escalation_level || 0}
+</p>
+
+<p>
+  <b>Escalated at:</b>{" "}
+  {ticket.escalated_at
+    ? formatDateTime(
+        ticket.escalated_at
+      )
+    : "Not escalated"}
+</p>
 
           {ticket.escalation_message && (
             <p className="warning">
