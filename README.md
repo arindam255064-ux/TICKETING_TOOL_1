@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # DCB Ticketing Tool Starter
 
 Stack: React + Vite, Node.js + Express, SQLite, JWT.
@@ -9,9 +9,7 @@ cd backend
 npm install
 cp .env.example .env   # Windows: copy .env.example .env
 npm run seed
-npm run dev
-```
-
+npm run de
 ## Run frontend
 ```bash
 cd frontend
@@ -30,4 +28,3 @@ Local demo only. Before bank production, use SSO/MFA, PostgreSQL, HTTPS, secrets
 =======
 # dcb_TICKETING_portal
 dcb_TICKETING_portal
->>>>>>> 51509fdbcfe3746b3599e771b39f08a4ca92c4f1
