@@ -583,7 +583,7 @@ function Login({ setUser }) {
 
             Super Admin:
             superadmin@dcbbank.local /
-            SuperAdmin@123
+            Super@123
           </p>
         </form>
       </div>

@@ -478,17 +478,26 @@ app.post("/api/auth/login", async (req, res) => {
       [email.trim()]
     );
 
-    if (
-      !userRecord ||
-      !(await bcrypt.compare(
-        password,
-        userRecord.password_hash
-      ))
-    ) {
-      return res.status(401).json({
-        message: "Invalid credentials"
-      });
-    }
+    console.log("EMAIL =", email);
+console.log("PASSWORD =", password);
+console.log("USER RECORD =", userRecord);
+
+let valid = false;
+
+if (userRecord) {
+  valid = await bcrypt.compare(
+    password,
+    userRecord.password_hash
+  );
+}
+
+console.log("PASSWORD VALID =", valid);
+
+if (!userRecord || !valid) {
+  return res.status(401).json({
+    message: "Invalid credentials"
+  });
+}
 
     const user = {
       id: userRecord.id,
