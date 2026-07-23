@@ -41,13 +41,26 @@ export async function sendEmail({
     };
   }
 
-  return transporter.sendMail({
-    from: process.env.SMTP_FROM,
-    to,
-    subject,
-    text,
-    html
-  });
+  console.log(
+    "Sending email to:",
+    to
+  );
+
+  const result =
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM,
+      to,
+      subject,
+      text,
+      html
+    });
+
+  console.log(
+    "MAIL SENT:",
+    result.messageId
+  );
+
+  return result;
 }
 
 export async function verifyEmailService() {

@@ -1000,6 +1000,9 @@ function Raise() {
 */
 
 function CreateAccount() {
+  const currentUser = JSON.parse(
+    localStorage.getItem("user")
+  );
   const [form, setForm] =
     useState({
       accountType: "USER",
@@ -1087,8 +1090,8 @@ function CreateAccount() {
       </h1>
 
       <p>
-        Create a normal user account or
-        a concerned-team login account.
+        Create user, administrator
+        or concerned-team accounts.
       </p>
 
       {message && (
@@ -1117,6 +1120,15 @@ function CreateAccount() {
             <option value="USER">
               User
             </option>
+
+            {
+              currentUser?.role ===
+                "SUPER_ADMIN" && (
+                <option value="ADMIN">
+                  Admin
+                </option>
+              )
+            }
 
             <option value="TEAM">
               Concerned Team
@@ -1196,10 +1208,11 @@ function CreateAccount() {
         >
           {submitting
             ? "Creating..."
-            : form.accountType ===
-                "TEAM"
-              ? "Create Team"
-              : "Create User"}
+            : form.accountType === "TEAM"
+            ? "Create Team"
+            : form.accountType === "ADMIN"
+            ? "Create Admin"
+            : "Create User"}
         </button>
       </form>
     </section>

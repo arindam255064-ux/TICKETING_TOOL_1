@@ -16,6 +16,7 @@ import {
   sendEmail,
   verifyEmailService
 } from "./mailer.js";
+import { v4 as uuidv4 } from "uuid";
 const app = express();
 const uploadDirectory = path.resolve("uploads");
 
@@ -200,6 +201,31 @@ async function createNotification({
   );
 }
 
+async function createNotificationForRoles(
+  roles,
+  title,
+  message,
+  ticketId = null,
+  type = "GENERAL"
+) {
+  const users = await all(
+    `SELECT id
+     FROM users
+     WHERE role IN (${roles.map(() => "?").join(",")})
+       AND active = 1`,
+    roles
+  );
+
+  for (const user of users) {
+    await createNotification({
+      userId: user.id,
+      ticketId,
+      type,
+      title,
+      message
+    });
+  }
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -270,6 +296,14 @@ async function checkTicketEscalations() {
           }
         );
 
+        await createNotificationForRoles(
+          ["ADMIN", "SUPER_ADMIN"],
+          "Ticket Escalated",
+          `${ticket.ticket_no} has been automatically escalated.`,
+          ticket.id,
+          "AUTO_ESCALATION"
+        );
+
         console.log(
           `Ticket ${ticket.ticket_no} escalated due to no team response`
         );
@@ -336,6 +370,14 @@ async function checkSlaBreaches() {
           message:
             `Response SLA has been breached for ${ticket.ticket_no}.`
         });
+
+        await createNotificationForRoles(
+          ["ADMIN", "SUPER_ADMIN"],
+          "Response SLA breached",
+          `${ticket.ticket_no} has breached response SLA.`,
+          ticket.id,
+          "RESPONSE_SLA_BREACHED"
+        );
 
         await audit(
           null,
@@ -411,6 +453,14 @@ async function checkSlaBreaches() {
           message:
             `${ticket.ticket_no} has exceeded its resolution SLA.`
         });
+
+        await createNotificationForRoles(
+          ["ADMIN", "SUPER_ADMIN"],
+          "Resolution SLA breached",
+          `${ticket.ticket_no} has breached resolution SLA.`,
+          ticket.id,
+          "RESOLUTION_SLA_BREACHED"
+        );
 
         await audit(
           null,
@@ -599,10 +649,21 @@ app.post(
         });
       }
 
-      if (!["USER", "TEAM"].includes(accountType)) {
+      const allowedAccountTypes =
+        req.user.role === "SUPER_ADMIN"
+          ? ["USER", "TEAM", "ADMIN"]
+          : ["USER", "TEAM"];
+
+      if (
+        !allowedAccountTypes.includes(
+          accountType
+        )
+      ) {
         return res.status(400).json({
           message:
-            "Account type must be USER or TEAM"
+            req.user.role === "SUPER_ADMIN"
+              ? "Account type must be USER, TEAM or ADMIN"
+              : "Account type must be USER or TEAM"
         });
       }
 
@@ -687,6 +748,85 @@ app.post(
           teamId
         ]
       );
+
+      const userId = userResult.id;
+
+const resetToken = uuidv4();
+
+const expiry = new Date(
+  Date.now() +
+    24 * 60 * 60 * 1000
+).toISOString();
+
+await run(
+  `
+  INSERT INTO password_resets (
+    user_id,
+    token,
+    expires_at
+  )
+  VALUES (?, ?, ?)
+  `,
+  [
+    userId,
+    resetToken,
+    expiry
+  ]
+);
+
+const resetLink =
+  `http://localhost:5173/reset-password/${resetToken}`;
+
+      await sendEmail({
+  to: normalizedEmail,
+
+  subject:
+    "DCB Service Desk Account Created",
+
+  html: `
+    <h2>
+      Welcome to DCB Service Desk
+    </h2>
+
+    <p>
+      Your account has been created.
+    </p>
+
+    <p>
+      Email:
+      ${normalizedEmail}
+    </p>
+
+    <p>
+      Click below to set your password:
+    </p>
+
+    <p>
+      <a href="${resetLink}">
+        Set Password
+      </a>
+    </p>
+
+    <p>
+      This link expires in 24 hours.
+    </p>
+  `
+});
+
+// const result = await run(
+//       `
+//       INSERT INTO users
+//       (name,email,password_hash,role,team_id)
+//       VALUES (?,?,?,?,?)
+//       `,
+//       [
+//         name,
+//         normalizedEmail,
+//         hashedPassword,
+//         accountType,
+//         teamId
+//       ]
+//     );
 
       await audit(
         req.user.id,
@@ -850,6 +990,13 @@ app.post(
     `${ticketNo} has been assigned to ${team.name}.`
 });
 
+await createNotificationForRoles(
+  ["ADMIN", "SUPER_ADMIN"],
+  "New ticket raised",
+  `${ticketNo} has been raised and assigned to ${team.name}.`,
+  result.id,
+  "NEW_TICKET"
+);
 
 const teamRecipients = await all(
   `SELECT email
@@ -1534,6 +1681,44 @@ app.patch(
             from: ticket.status,
             to: status
         }
+        );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Notifications
+        |--------------------------------------------------------------------------
+        */
+
+        await createNotification({
+          userId: ticket.raised_by,
+          ticketId: ticket.id,
+          type: "STATUS_CHANGED",
+          title: "Ticket status updated",
+          message:
+            `${ticket.ticket_no} status changed from ${ticket.status} to ${status}`
+        });
+
+        if (
+          ticket.assigned_team_id &&
+          req.user.role !== "TEAM"
+        ) {
+          await createNotification({
+            teamId: ticket.assigned_team_id,
+            ticketId: ticket.id,
+            type: "STATUS_CHANGED",
+            title: "Ticket status updated",
+            message:
+              `${ticket.ticket_no} status changed to ${status}`
+          });
+        }
+
+        await createNotificationForRoles(
+          ["ADMIN", "SUPER_ADMIN"],
+          "Ticket status updated",
+          `${ticket.ticket_no} changed from ${ticket.status} to ${status}`,
+          ticket.id,
+          "STATUS_CHANGED"
         );
 
       await audit(
@@ -3031,6 +3216,20 @@ escalationInterval.unref();
 
 const PORT =
   Number(process.env.PORT) || 5050;
+
+verifyEmailService()
+  .then(() => {
+    console.log(
+      "✅ SMTP Connected Successfully"
+    );
+  })
+  .catch((err) => {
+    console.error(
+      "❌ SMTP Failed:",
+      err.message
+    );
+  });
+
 
 app.listen(PORT, () => {
   console.log(
