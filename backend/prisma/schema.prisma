@@ -1,0 +1,379 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  LOCKED
+}
+
+model Role {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+
+  users User[]
+
+  rolePermissions RolePermission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Permission {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+
+  rolePermissions RolePermission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RolePermission {
+  id String @id @default(uuid())
+
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([roleId, permissionId])
+}
+
+model User {
+  id String @id @default(uuid())
+
+  employeeCode String? @unique
+
+  name String
+
+  email String @unique
+
+  phone String?
+
+  passwordHash String
+
+  status UserStatus @default(ACTIVE)
+
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id])
+
+  sessions UserSession[]
+
+  passwordResets PasswordReset[]
+
+  createdTickets Ticket[] @relation("CreatedTickets")
+
+  comments TicketComment[]
+
+  activities TicketActivity[]
+
+  notifications Notification[]
+
+  attachments TicketAttachment[]
+
+  auditLogs AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([roleId])
+  @@index([departmentId])
+  @@index([teamId])
+}
+
+model UserSession {
+  id String @id @default(uuid())
+
+  userId String
+
+  token String @unique
+
+  ipAddress String?
+
+  userAgent String?
+
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  id String @id @default(uuid())
+
+  userId String
+
+  token String @unique
+
+  expiresAt DateTime
+
+  used Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Department {
+  id String @id @default(uuid())
+
+  name String @unique
+
+  description String?
+
+  active Boolean @default(true)
+
+  users User[]
+
+  teams Team[]
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+}
+
+model Team {
+  id String @id @default(uuid())
+
+  name String @unique
+
+  description String?
+
+  active Boolean @default(true)
+
+  departmentId String?
+
+  department Department? @relation(fields: [departmentId], references: [id])
+
+  users User[]
+
+  tickets Ticket[]
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  @@index([departmentId])
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  ON_HOLD
+  RESOLVED
+  CLOSED
+  CANCELLED
+}
+
+model Ticket {
+  id String @id @default(uuid())
+
+  ticketNumber String @unique
+
+  title String
+
+  description String
+
+  category String?
+
+  priority TicketPriority @default(MEDIUM)
+
+  status TicketStatus @default(OPEN)
+
+  createdById String
+
+  createdBy User @relation("CreatedTickets", fields: [createdById], references: [id])
+
+  assignedTeamId String?
+
+  assignedTeam Team? @relation(fields: [assignedTeamId], references: [id])
+
+  escalationDueAt DateTime?
+
+  escalationLevel Int @default(0)
+
+  escalationMessage String?
+
+  escalatedAt DateTime?
+
+  firstResponseAt DateTime?
+
+  responseDueAt DateTime?
+
+  resolutionDueAt DateTime?
+
+  resolvedAt DateTime?
+
+  responseSlaBreached Boolean @default(false)
+
+  resolutionSlaBreached Boolean @default(false)
+
+  comments TicketComment[]
+
+  activities TicketActivity[]
+
+  attachments TicketAttachment[]
+
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  @@index([createdById])
+  @@index([assignedTeamId])
+}
+
+model TicketComment {
+  id String @id @default(uuid())
+
+  ticketId String
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  userId String
+
+  user User @relation(fields: [userId], references: [id])
+
+  message String
+
+  internal Boolean @default(false)
+
+  createdAt DateTime @default(now())
+}
+
+model TicketActivity {
+  id String @id @default(uuid())
+
+  ticketId String
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  userId String?
+
+  user User? @relation(fields: [userId], references: [id])
+
+  action String
+
+  details String?
+
+  createdAt DateTime @default(now())
+}
+
+model TicketAttachment {
+  id String @id @default(uuid())
+
+  ticketId String
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  uploadedById String?
+
+  uploadedBy User? @relation(fields: [uploadedById], references: [id])
+
+  fileName String
+
+  originalName String
+
+  mimeType String
+
+  fileSize Int
+
+  createdAt DateTime @default(now())
+
+  @@index([ticketId])
+  @@index([uploadedById])
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+model Notification {
+  id String @id @default(uuid())
+
+  userId String?
+
+  user User? @relation(fields: [userId], references: [id])
+
+  ticketId String?
+
+  ticket Ticket? @relation(fields: [ticketId], references: [id])
+
+  title String
+
+  message String
+
+  type NotificationType @default(INFO)
+
+  isRead Boolean @default(false)
+
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+
+  actorId String?
+
+  user User? @relation(fields: [actorId], references: [id])
+
+  action String
+
+  entityType String
+
+  entityId String?
+
+  details String?
+
+  createdAt DateTime @default(now())
+}
+
+model SlaPolicy {
+  id String @id @default(uuid())
+
+  priority TicketPriority @unique
+
+  responseMinutes Int
+
+  resolutionMinutes Int
+
+  active Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+}
