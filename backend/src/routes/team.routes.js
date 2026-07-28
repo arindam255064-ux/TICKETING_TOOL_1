@@ -6,7 +6,7 @@ import {
   getTeams,
   createTeam
 } from "../controllers/team.controller.js";
-
+import { hasPermission } from "../middleware/permission.middleware.js";
 
 
 const router = express.Router();
@@ -32,7 +32,7 @@ router.get(
 router.post(
   "/",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("team.create"),
   createTeam
 );
 

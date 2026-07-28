@@ -61,6 +61,25 @@ class UserRepository {
     });
   }
 
+  async getUserPermissions(id) {
+    return prisma.user.findUnique({
+      where: {
+        id,
+      },
+      include: {
+        role: {
+          include: {
+            permissions: {
+              include: {
+                permission: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
 }
 
 export default new UserRepository();

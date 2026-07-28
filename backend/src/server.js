@@ -21,6 +21,9 @@ import reportRoutes from "./routes/report.routes.js";
 import { startEscalationJob } from "./jobs/escalation.job.js";
 import { startSlaJob } from "./jobs/sla.job.js";
 import departmentRoutes from "./routes/department.routes.js";
+import roleRoutes from "./routes/role.routes.js";
+import permissionRoutes from "./routes/permission.routes.js";
+import rolePermissionRoutes from "./routes/role-permission.routes.js";
 import {
   sendEmail,
   verifyEmailService
@@ -101,7 +104,18 @@ app.use(
   "/api/admin/departments",
   departmentRoutes
 );
-
+app.use(
+  "/api/admin/roles",
+  roleRoutes
+);
+app.use(
+  "/api/admin/permissions",
+  permissionRoutes
+);
+app.use(
+  "/api/admin/roles",
+  rolePermissionRoutes
+);
 
 
 /*

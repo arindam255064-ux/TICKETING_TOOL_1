@@ -74,25 +74,25 @@ async function main() {
   */
 
   const permissions = [
-    "USER_VIEW",
-    "USER_CREATE",
-    "USER_UPDATE",
-    "USER_DELETE",
+  "user.view",
+  "user.create",
+  "user.update",
+  "user.deactivate",
 
-    "TEAM_VIEW",
-    "TEAM_CREATE",
-    "TEAM_UPDATE",
-    "TEAM_DELETE",
+  "team.view",
+  "team.create",
+  "team.update",
+  "team.deactivate",
 
-    "TICKET_VIEW",
-    "TICKET_CREATE",
-    "TICKET_UPDATE",
-    "TICKET_DELETE",
+  "ticket.view",
+  "ticket.create",
+  "ticket.update",
+  "ticket.close",
 
-    "REPORT_VIEW",
-    "DASHBOARD_VIEW",
-    "SYSTEM_ADMIN",
-  ];
+  "report.view",
+  "dashboard.view",
+  "system.admin",
+];
 
   for (const permission of permissions) {
 
