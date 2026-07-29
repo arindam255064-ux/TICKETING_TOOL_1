@@ -1,6 +1,7 @@
 import express from "express";
 
-import { authenticate, authorize } from "../auth.js";
+import { authenticate } from "../auth.js";
+import { hasPermission } from "../middleware/permission.middleware.js";
 
 import {
   createAccount,
@@ -33,7 +34,7 @@ const router = express.Router();
 router.post(
   "/accounts",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("user.create"),
   createAccount
 );
 
@@ -46,35 +47,34 @@ router.post(
 router.get(
   "/users",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("user.view"),
   getUsers
 );
 
 router.get(
   "/users/:id",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("user.view"),
   getUserById
 );
 
 router.patch(
   "/users/:id",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("user.update"),
   updateUser
 );
-
 router.patch(
   "/users/:id/password",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("user.update"),
   resetUserPassword
 );
 
 router.delete(
   "/users/:id",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("user.deactivate"),
   deactivateUser
 );
 
@@ -87,7 +87,7 @@ router.delete(
 router.patch(
   "/tickets/:id",
   authenticate,
-  authorize("SUPER_ADMIN"),
+  hasPermission("ticket.update"),
   adminUpdateTicket
 );
 
@@ -100,35 +100,35 @@ router.patch(
 router.post(
   "/teams",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("team.create"),
   createTeam
 );
 
 router.get(
   "/teams",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("team.view"),
   getAllTeams
 );
 
 router.get(
   "/teams/:id",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("team.view"),
   getTeamDetails
 );
 
 router.patch(
   "/teams/:id",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("team.update"),
   updateTeam
 );
 
 router.delete(
   "/teams/:id",
   authenticate,
-  authorize("SUPER_ADMIN"),
+  hasPermission("team.deactivate"),
   deactivateTeam
 );
 

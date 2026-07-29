@@ -2,8 +2,9 @@ import express from "express";
 
 import {
   authenticate,
-  authorize,
 } from "../auth.js";
+
+import { hasPermission } from "../middleware/permission.middleware.js";
 
 import {
   assignPermissions,
@@ -15,14 +16,14 @@ const router = express.Router();
 router.get(
   "/:id/permissions",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("role.view"),
   getRolePermissions
 );
 
 router.put(
   "/:id/permissions",
   authenticate,
-  authorize("SUPER_ADMIN"),
+  hasPermission("permission.assign"),
   assignPermissions
 );
 

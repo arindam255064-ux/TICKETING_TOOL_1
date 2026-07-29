@@ -2,7 +2,6 @@ import express from "express";
 
 import {
   authenticate,
-  authorize,
 } from "../auth.js";
 
 import {
@@ -12,20 +11,20 @@ import {
   updatePermission,
   deactivatePermission,
 } from "../controllers/permission.controller.js";
+import { hasPermission } from "../middleware/permission.middleware.js";
 
 const router = express.Router();
 
 router.post(
   "/",
   authenticate,
-  authorize("SUPER_ADMIN"),
   createPermission
 );
 
 router.get(
   "/",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("permission.view"),
   getPermissions
 );
 
@@ -33,7 +32,7 @@ router.get(
 router.get(
   "/:id",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("permission.view"),
   getPermissionDetails
 );
 
@@ -41,14 +40,14 @@ router.get(
 router.patch(
   "/:id",
   authenticate,
-  authorize("SUPER_ADMIN"),
+  hasPermission("permission.update"),
   updatePermission
 );
 
 router.delete(
   "/:id",
   authenticate,
-  authorize("SUPER_ADMIN"),
+  hasPermission("permission.deactivate"),
   deactivatePermission
 );
 export default router;

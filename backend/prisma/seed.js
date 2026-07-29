@@ -74,24 +74,65 @@ async function main() {
   */
 
   const permissions = [
+
+  // Dashboard
+  "dashboard.view",
+
+  // Users
   "user.view",
   "user.create",
   "user.update",
   "user.deactivate",
 
+  // Departments
+  "department.view",
+  "department.create",
+  "department.update",
+  "department.deactivate",
+
+  // Teams
   "team.view",
   "team.create",
   "team.update",
   "team.deactivate",
 
+  // Roles
+  "role.view",
+  "role.create",
+  "role.update",
+  "role.deactivate",
+
+  // Permissions
+  "permission.view",
+  "permission.create",
+  "permission.update",
+  "permission.deactivate",
+  "permission.assign",
+
+  // Tickets
   "ticket.view",
   "ticket.create",
   "ticket.update",
+  "ticket.assign",
+  "ticket.resolve",
   "ticket.close",
+  "ticket.comment",
+  "ticket.attachment",
 
+  // Reports
   "report.view",
-  "dashboard.view",
+  "report.export",
+
+  // Notifications
+  "notification.view",
+  "notification.send",
+
+  // Audit
+  "audit.view",
+
+  // System
   "system.admin",
+
 ];
 
   for (const permission of permissions) {

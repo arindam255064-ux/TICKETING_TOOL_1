@@ -2,6 +2,9 @@ import rolePermissionService from "../services/role-permission.service.js";
 
 export const assignPermissions = async (req, res) => {
 
+  console.log("req.body =", req.body);
+  console.log("headers =", req.headers["content-type"]);
+
   try {
 
     await rolePermissionService.assignPermissions(
@@ -11,8 +14,7 @@ export const assignPermissions = async (req, res) => {
     );
 
     return res.json({
-      message:
-        "Permissions assigned successfully",
+      message: "Permissions assigned successfully",
     });
 
   } catch (error) {

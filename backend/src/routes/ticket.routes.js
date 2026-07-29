@@ -1,8 +1,9 @@
 import express from "express";
 
-import { authenticate, authorize } from "../auth.js";
+import { authenticate } from "../auth.js";
 
 import { createTicket } from "../controllers/ticket.controller.js";
+import { hasPermission } from "../middleware/permission.middleware.js";
 import {
   getTickets,
   searchTickets,
@@ -39,11 +40,7 @@ const router = express.Router();
 router.post(
   "/",
   authenticate,
-  authorize(
-    "USER",
-    "ADMIN",
-    "SUPER_ADMIN"
-  ),
+  hasPermission("ticket.create"),
   createTicket
 );
 
@@ -53,36 +50,21 @@ export default router;
 router.get(
   "/",
   authenticate,
-  authorize(
-    "USER",
-    "TEAM",
-    "ADMIN",
-    "SUPER_ADMIN"
-  ),
+  hasPermission("ticket.view"),
   getTickets
 );
 
 router.get(
   "/search",
   authenticate,
-  authorize(
-    "USER",
-    "TEAM",
-    "ADMIN",
-    "SUPER_ADMIN"
-  ),
+  hasPermission("ticket.view"),
   searchTickets
 );
 
 router.get(
   "/:id",
   authenticate,
-  authorize(
-    "USER",
-    "TEAM",
-    "ADMIN",
-    "SUPER_ADMIN"
-  ),
+  hasPermission("ticket.view"),
   getTicketById
 );
 
@@ -90,6 +72,7 @@ router.get(
 router.get(
   "/:id/activity",
   authenticate,
+  hasPermission("ticket.view"),
   getTicketActivity
 );
 
@@ -97,19 +80,20 @@ router.get(
 router.get(
   "/:id/attachments",
   authenticate,
+  hasPermission("ticket.view"),
   getTicketAttachments
 );
-
 router.post(
   "/:id/attachments",
   authenticate,
+  hasPermission("ticket.update"),
   upload.array("file", 5),
   uploadTicketAttachments
 );
-
 router.get(
   "/attachments/:id/download",
   authenticate,
+  hasPermission("ticket.view"),
   downloadAttachment
 );
 
@@ -117,16 +101,14 @@ router.get(
 router.post(
     "/:id/comments",
     authenticate,
+    hasPermission("ticket.update"),
     addComment
 );
 
 router.patch(
   "/:id/assign",
   authenticate,
-  authorize(
-    "ADMIN",
-    "SUPER_ADMIN"
-  ),
+  hasPermission("ticket.update"),
   assignTicket
 );
 
@@ -134,10 +116,6 @@ router.patch(
 router.patch(
     "/:id/status",
     authenticate,
-    authorize(
-        "TEAM",
-        "ADMIN",
-        "SUPER_ADMIN"
-    ),
+    hasPermission("ticket.update"),
     updateTicketStatus
 );

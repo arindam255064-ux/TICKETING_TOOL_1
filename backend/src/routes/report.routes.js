@@ -1,6 +1,7 @@
 import express from "express";
 
-import { authenticate, authorize } from "../auth.js";
+import { authenticate } from "../auth.js";
+import { hasPermission } from "../middleware/permission.middleware.js";
 
 import {
   getReports,
@@ -12,14 +13,14 @@ const router = express.Router();
 router.get(
   "/",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("report.view"),
   getReports
 );
 
 router.get(
   "/sla",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("report.view"),
   getSlaReport
 );
 

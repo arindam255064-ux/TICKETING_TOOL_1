@@ -2,7 +2,6 @@ import express from "express";
 
 import {
   authenticate,
-  authorize,
 } from "../auth.js";
 
 import {
@@ -12,41 +11,41 @@ import {
   updateRole,
   deactivateRole,
 } from "../controllers/role.controller.js";
-
+import { hasPermission } from "../middleware/permission.middleware.js";
 const router = express.Router();
 
 router.post(
   "/",
   authenticate,
-  authorize("SUPER_ADMIN"),
+  hasPermission("role.create"),
   createRole
 );
 
 router.get(
   "/",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("role.view"),
   getRoles
 );
 
 router.get(
   "/:id",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("role.view"),
   getRoleDetails
 );
 
 router.patch(
   "/:id",
   authenticate,
-  authorize("SUPER_ADMIN"),
+  hasPermission("role.update"),
   updateRole
 );
 
 router.delete(
   "/:id",
   authenticate,
-  authorize("SUPER_ADMIN"),
+  hasPermission("role.deactivate"),
   deactivateRole
 );
 

@@ -1,10 +1,7 @@
 import express from "express";
 
-import {
-  authenticate,
-  authorize,
-} from "../auth.js";
-
+import { authenticate } from "../auth.js";
+import { hasPermission } from "../middleware/permission.middleware.js";
 import {
   createDepartment,
   getDepartments,
@@ -18,38 +15,35 @@ const router = express.Router();
 router.post(
   "/",
   authenticate,
-  authorize(
-    "ADMIN",
-    "SUPER_ADMIN"
-  ),
+  hasPermission("department.create"),
   createDepartment
 );
 
 router.get(
   "/",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("department.view"),
   getDepartments
 );
 
 router.get(
   "/:id",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("department.view"),
   getDepartmentDetails
 );
 
 router.patch(
   "/:id",
   authenticate,
-  authorize("ADMIN", "SUPER_ADMIN"),
+  hasPermission("department.update"),
   updateDepartment
 );
 
 router.delete(
   "/:id",
   authenticate,
-  authorize("SUPER_ADMIN"),
+  hasPermission("department.deactivate"),
   deactivateDepartment
 );
 export default router;
