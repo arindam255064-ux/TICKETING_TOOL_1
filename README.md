@@ -1,5 +1,5 @@
 
-# DCB Ticketing Tool Starter
+# Ticketing Tool Starter
 
 Stack: React + Vite, Node.js + Express, SQLite, JWT.
 
@@ -26,5 +26,5 @@ Demo accounts:
 
 Local demo only. Before bank production, use SSO/MFA, PostgreSQL, HTTPS, secrets manager, malware scanning, SIEM, backups, VA/PT, SAST/DAST and formal approval.
 =======
-# dcb_TICKETING_portal
-dcb_TICKETING_portal
+# TICKETING_portal
+TICKETING_portal
