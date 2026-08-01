@@ -45,6 +45,48 @@ class AuthService {
       user,
     };
   }
+
+  async getCurrentUser(id) {
+
+    const user =
+      await authRepository.findUserById(id);
+
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role.name,
+      teamId: user.teamId,
+      departmentId: user.departmentId,
+      permissions:
+        user.role.permissions.map(
+          p => p.permission.name
+        )
+    };
+
+}
+
+async getCurrentUser(id) {
+
+  const user = await authRepository.findUserById(id);
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role.name,
+    teamId: user.teamId,
+    departmentId: user.departmentId,
+    permissions: user.role.permissions.map(
+      (p) => p.permission.name
+    ),
+  };
+}
+
 }
 
 export default new AuthService();

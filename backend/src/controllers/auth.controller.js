@@ -32,6 +32,9 @@ export const login = async (req, res) => {
     role: user.role.name,
     teamId: user.teamId,
     departmentId: user.departmentId,
+    permissions: user.role.permissions.map(
+      (rp) => rp.permission.name
+    ),
   },
 });
 
@@ -45,3 +48,22 @@ export const login = async (req, res) => {
 
   }
 };
+
+export const me = async (req, res) => {
+
+  try {
+
+    const user = await authService.getCurrentUser(req.user.id);
+
+    return res.json(user);
+
+  } catch (err) {
+
+    return res.status(401).json({
+      message: "Unauthorized"
+    });
+
+  }
+
+};
+

@@ -1,0 +1,25 @@
+.dashboard-page{
+    padding:32px;
+    background:#f5f7fb;
+    min-height:100vh;
+}
+
+.dashboard-header{
+    margin-bottom:32px;
+}
+
+.dashboard-card{
+    border-radius:18px !important;
+    box-shadow:0 10px 30px rgba(0,0,0,.08)!important;
+    transition:all .25s ease;
+}
+
+.dashboard-card:hover{
+    transform:translateY(-5px);
+    box-shadow:0 18px 45px rgba(0,0,0,.15)!important;
+}
+
+.dashboard-card table td,
+.dashboard-card table th{
+    padding:14px;
+}

@@ -22,6 +22,24 @@ class DashboardRepository {
     });
   }
 
+  async getRecentTickets(where = {}) {
+    return prisma.ticket.findMany({
+      where,
+      take: 10,
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: {
+        id: true,
+        ticketNumber: true,
+        title: true,
+        priority: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+  }
+
 }
 
 export default new DashboardRepository();

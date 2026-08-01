@@ -20,3 +20,28 @@ export const getDashboard = async (req, res) => {
 
   }
 };
+
+
+export const getRecentTickets = async (req, res) => {
+
+  try {
+
+    const tickets =
+      await dashboardService.getRecentTickets(
+        req.user
+      );
+
+    return res.json(tickets);
+
+  } catch (error) {
+
+  console.error(error);
+
+  return res.status(500).json({
+    message: error.message,
+    error,
+  });
+
+}
+
+};

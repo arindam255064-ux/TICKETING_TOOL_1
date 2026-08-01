@@ -7,7 +7,15 @@ class AuthRepository {
       email: email.toLowerCase(),
     },
     include: {
-      role: true,
+      role: {
+        include: {
+          permissions: {
+            include: {
+              permission: true,
+            },
+          },
+        },
+      },
       team: true,
       department: true,
     },
@@ -15,15 +23,25 @@ class AuthRepository {
 }
 
   async findUserById(id) {
-    return prisma.user.findUnique({
-      where: {
-        id,
+  return prisma.user.findUnique({
+    where: {
+      id,
+    },
+    include: {
+      role: {
+        include: {
+          permissions: {
+            include: {
+              permission: true,
+            },
+          },
+        },
       },
-      include: {
-        role: true,
-      },
-    });
-  }
+      team: true,
+      department: true,
+    },
+  });
+}
 
   async updatePassword(userId, passwordHash) {
     return prisma.user.update({
