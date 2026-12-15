@@ -13,8 +13,8 @@ enum UserStatus {
 }
 
 model Role {
-  id          String @id @default(uuid())
-  name        String @unique
+  id          String  @id @default(uuid())
+  name        String  @unique
   description String?
 
   active Boolean @default(true)
@@ -27,20 +27,28 @@ model Role {
   updatedAt DateTime @updatedAt
 }
 
+
 model Permission {
-  id          String  @id @default(uuid())
+  id String @id @default(uuid())
 
-  name        String  @unique
-
+  name String @unique
   description String?
 
-  active      Boolean @default(true)
+  // Optional during the first migration so existing permissions are preserved.
+  moduleId String?
+  module   PermissionModule? @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+
+  active Boolean @default(true)
 
   rolePermissions RolePermission[]
+  permissionSets  PermissionSetPermission[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([moduleId])
 }
+
 
 model RolePermission {
   id String @id @default(uuid())
@@ -69,10 +77,20 @@ model User {
 
   passwordHash String
 
+  mfaEnabled        Boolean        @default(false)
+  mfaSecret         String?
+  mfaPendingSecret  String?
+  mfaVerifiedAt     DateTime?
+  mfaLastUsedStep   BigInt?
+  mfaChallenges     MfaChallenge[]
+  mfaFailedAttempts Int            @default(0)
+  mfaLockedUntil    DateTime?
+
   status UserStatus @default(ACTIVE)
 
   roleId String
   role   Role   @relation(fields: [roleId], references: [id])
+
 
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id])
@@ -80,7 +98,8 @@ model User {
   teamId String?
   team   Team?   @relation(fields: [teamId], references: [id])
 
-  sessions UserSession[]
+  sessions      UserSession[]
+  recoveryCodes MfaRecoveryCode[]
 
   passwordResets PasswordReset[]
 
@@ -96,8 +115,15 @@ model User {
 
   auditLogs AuditLog[]
 
+  permissionSets UserPermissionSet[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  createdGrievances  Grievance[]        @relation("CreatedGrievances")
+  assignedGrievances Grievance[]        @relation("AssignedGrievances")
+  grievanceMessages  GrievanceMessage[]
+
 
   @@index([roleId])
   @@index([departmentId])
@@ -184,6 +210,64 @@ model Team {
   @@index([departmentId])
 }
 
+
+
+model PermissionModule {
+  id          String  @id @default(uuid())
+  key         String  @unique
+  name        String
+  description String?
+  sortOrder   Int     @default(0)
+  active      Boolean @default(true)
+
+  permissions Permission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PermissionSet {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+  active      Boolean @default(true)
+
+  permissions PermissionSetPermission[]
+  users       UserPermissionSet[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PermissionSetPermission {
+  id             String @id @default(uuid())
+  permissionSetId String
+  permissionId    String
+
+  permissionSet PermissionSet @relation(fields: [permissionSetId], references: [id], onDelete: Cascade)
+  permission    Permission    @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([permissionSetId, permissionId])
+  @@index([permissionId])
+}
+
+model UserPermissionSet {
+  id              String @id @default(uuid())
+  userId          String
+  permissionSetId String
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permissionSet PermissionSet @relation(fields: [permissionSetId], references: [id], onDelete: Cascade)
+
+  assignedAt DateTime @default(now())
+
+  @@unique([userId, permissionSetId])
+  @@index([permissionSetId])
+}
+
+
 enum TicketPriority {
   LOW
   MEDIUM
@@ -212,9 +296,15 @@ model Ticket {
 
   category String?
 
+  serverDetails    String?
+  applicationName  String?
+  applicationOwner String?
+
   priority TicketPriority @default(MEDIUM)
 
   status TicketStatus @default(OPEN)
+
+  slaPausedAt DateTime?
 
   createdById String
 
@@ -382,4 +472,94 @@ model SlaPolicy {
   createdAt DateTime @default(now())
 
   updatedAt DateTime @updatedAt
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model MfaChallenge {
+  id         String    @id @default(uuid())
+  jti        String    @unique
+  userId     String
+  purpose    String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+enum GrievanceCategory {
+  ACCESS_PERMISSION
+  ROLE_TEAM
+  PROFILE_CORRECTION
+  PORTAL_TECHNICAL
+  WORKPLACE_CONCERN
+  OTHER
+}
+
+enum GrievanceStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+  CLOSED
+}
+
+model Grievance {
+  id              String @id @default(uuid())
+  referenceNumber String @unique
+  subject         String
+  description     String
+
+  category       GrievanceCategory
+  isConfidential Boolean           @default(false)
+  status         GrievanceStatus   @default(SUBMITTED)
+
+  createdById String
+  createdBy   User   @relation("CreatedGrievances", fields: [createdById], references: [id])
+
+  assignedToId String?
+  assignedTo   User?   @relation("AssignedGrievances", fields: [assignedToId], references: [id])
+
+  messages GrievanceMessage[]
+
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([category])
+  @@index([createdAt])
+}
+
+model GrievanceMessage {
+  id          String @id @default(uuid())
+  grievanceId String
+
+  grievance Grievance @relation(fields: [grievanceId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([grievanceId])
+  @@index([userId])
 }

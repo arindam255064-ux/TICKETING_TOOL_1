@@ -1,7 +1,7 @@
+
 import prisma from "../prisma/client.js";
 
 class SlaRepository {
-
   async getResponseBreaches() {
     return prisma.ticket.findMany({
       where: {
@@ -10,8 +10,10 @@ class SlaRepository {
           lte: new Date(),
         },
         responseSlaBreached: false,
+        slaPausedAt: null,
         status: {
           notIn: [
+            "ON_HOLD",
             "RESOLVED",
             "CLOSED",
             "CANCELLED",
@@ -29,8 +31,10 @@ class SlaRepository {
           lte: new Date(),
         },
         resolutionSlaBreached: false,
+        slaPausedAt: null,
         status: {
           notIn: [
+            "ON_HOLD",
             "RESOLVED",
             "CLOSED",
             "CANCELLED",
@@ -61,7 +65,6 @@ class SlaRepository {
       },
     });
   }
-
 }
 
 export default new SlaRepository();

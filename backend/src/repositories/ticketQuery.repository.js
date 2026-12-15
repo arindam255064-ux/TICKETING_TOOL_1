@@ -26,41 +26,46 @@ class TicketQueryRepository {
     });
   }
 
-  async findById(id) {
-    return prisma.ticket.findUnique({
-      where: {
-        id,
-      },
-      include: {
-        createdBy: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
+
+async findById(id, includeInternalComments = false) {
+  return prisma.ticket.findUnique({
+    where: {
+      id,
+    },
+    include: {
+      createdBy: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
         },
-        assignedTeam: true,
-        comments: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                role: {
-                  select: {
-                    name: true,
-                  },
+      },
+      assignedTeam: true,
+      comments: {
+        where: includeInternalComments
+          ? {}
+          : { internal: false },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              role: {
+                select: {
+                  name: true,
                 },
               },
             },
           },
-          orderBy: {
-            createdAt: "asc",
-          },
+        },
+        orderBy: {
+          createdAt: "asc",
         },
       },
-    });
-  }
+    },
+  });
+}
+
 
 }
 

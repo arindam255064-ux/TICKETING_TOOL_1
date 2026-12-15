@@ -14,26 +14,30 @@ class UserRepository {
   }
 
   async findById(id) {
-    return prisma.user.findUnique({
-      where: {
-        id,
-      },
-      include: {
-        team: true,
-      },
-    });
-  }
+  return prisma.user.findUnique({
+    where: {
+      id,
+    },
+    include: {
+      role: true,
+      department: true,
+      team: true,
+    },
+  });
+}
 
-  async findAll() {
-    return prisma.user.findMany({
-      include: {
-        team: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-  }
+async findAll() {
+  return prisma.user.findMany({
+    include: {
+      team: true,
+      department: true,
+      role: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+}
 
   async create(data) {
     return prisma.user.create({
@@ -61,24 +65,117 @@ class UserRepository {
     });
   }
 
-  async getUserPermissions(id) {
-    return prisma.user.findUnique({
-      where: {
-        id,
+
+
+async getUserPermissions(id) {
+  return prisma.user.findUnique({
+    where: {
+      id,
+    },
+    include: {
+      role: {
+        select: {
+          id: true,
+          name: true,
+          description: true,
+        },
       },
-      include: {
-        role: {
-          include: {
-            permissions: {
-              include: {
-                permission: true,
+      permissionSets: {
+        include: {
+          permissionSet: {
+            include: {
+              permissions: {
+                include: {
+                  permission: {
+                    include: {
+                      module: true,
+                    },
+                  },
+                },
               },
             },
           },
         },
       },
-    });
-  }
+    },
+  });
+}
+
+
+
+
+async getUsersWithoutTeam() {
+  return prisma.user.findMany({
+    where: {
+      teamId: null,
+      status: "ACTIVE",
+    },
+
+    select: {
+      id: true,
+      name: true,
+      email: true,
+
+      departmentId: true,
+
+      department: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+
+      role: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+
+    orderBy: {
+      name: "asc",
+    },
+  });
+}
+
+
+async assignTeam(userId, teamId) {
+  return prisma.user.update({
+    where: {
+      id: userId,
+    },
+    data: {
+      team: {
+        connect: {
+          id: teamId,
+        },
+      },
+    },
+    include: {
+      team: true,
+    },
+  });
+}
+
+
+async removeFromTeam(userId) {
+  return prisma.user.update({
+    where: {
+      id: userId,
+    },
+    data: {
+      team: {
+        disconnect: true,
+      },
+    },
+    include: {
+      team: true,
+    },
+  });
+}
+
+
 
 }
 

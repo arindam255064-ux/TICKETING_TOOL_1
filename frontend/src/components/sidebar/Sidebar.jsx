@@ -1,24 +1,25 @@
+
 import {
   Drawer,
-  Toolbar,
+  Box,
   Typography,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Box,
+  Divider,
 } from "@mui/material";
 
 import {
-  Dashboard,
-  People,
-  Business,
-  Groups,
-  AdminPanelSettings,
-  Security,
-  ConfirmationNumber,
-  Assessment,
-  Logout,
+  DashboardRounded,
+  PeopleRounded,
+  BusinessRounded,
+  GroupsRounded,
+  AdminPanelSettingsRounded,
+  VpnKeyRounded,
+  ConfirmationNumberRounded,
+  AssessmentRounded,
+  LogoutRounded,
 } from "@mui/icons-material";
 
 import { Link, useLocation } from "react-router-dom";
@@ -32,58 +33,58 @@ export default function Sidebar() {
   const location = useLocation();
 
   const permissions = useSelector(
-    (state) => state.auth.permissions
+    (state) => state.auth.permissions || []
   );
 
-  const has = (permission) =>
+  const hasPermission = (permission) =>
     permissions.includes(permission);
 
   const menus = [
     {
-      text: "Dashboard",
-      icon: <Dashboard />,
+      title: "Dashboard",
+      icon: <DashboardRounded />,
       path: "/dashboard",
       permission: "dashboard.view",
     },
     {
-      text: "Users",
-      icon: <People />,
+      title: "Users",
+      icon: <PeopleRounded />,
       path: "/users",
       permission: "user.view",
     },
     {
-      text: "Departments",
-      icon: <Business />,
+      title: "Departments",
+      icon: <BusinessRounded />,
       path: "/departments",
       permission: "department.view",
     },
     {
-      text: "Teams",
-      icon: <Groups />,
+      title: "Teams",
+      icon: <GroupsRounded />,
       path: "/teams",
       permission: "team.view",
     },
     {
-      text: "Roles",
-      icon: <AdminPanelSettings />,
+      title: "Roles",
+      icon: <AdminPanelSettingsRounded />,
       path: "/roles",
       permission: "role.view",
     },
     {
-      text: "Permissions",
-      icon: <Security />,
-      path: "/permissions",
-      permission: "permission.view",
+      title: "Permission Sets",
+      icon: <VpnKeyRounded />,
+      path: "/permission-sets",
+      permission: "permission_set.view",
     },
     {
-      text: "Tickets",
-      icon: <ConfirmationNumber />,
+      title: "Tickets",
+      icon: <ConfirmationNumberRounded />,
       path: "/tickets",
       permission: "ticket.view",
     },
     {
-      text: "Reports",
-      icon: <Assessment />,
+      title: "Reports",
+      icon: <AssessmentRounded />,
       path: "/reports",
       permission: "report.view",
     },
@@ -98,115 +99,129 @@ export default function Sidebar() {
 
         "& .MuiDrawer-paper": {
           width: drawerWidth,
-          background: "#0F172A",
-          color: "#fff",
-          borderRight: "none",
-          boxShadow: "4px 0 20px rgba(0,0,0,.15)",
-          display: "flex",
-          justifyContent: "space-between",
+          boxSizing: "border-box",
+          borderRight: "1px solid #E5E7EB",
+          bgcolor: "#FFFFFF",
         },
       }}
     >
-      <Box>
-
-        <Toolbar
-          sx={{
-            height: 80,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            borderBottom: "1px solid rgba(255,255,255,.08)",
-          }}
+      {/* Logo */}
+      <Box
+        sx={{
+          p: 3,
+          borderBottom: "1px solid #E5E7EB",
+        }}
+      >
+        <Typography
+          variant="h4"
+          fontWeight={800}
+          color="primary"
         >
-          <Typography
-            variant="h6"
-            fontWeight="bold"
-            letterSpacing={1}
-          >
-            DCB SERVICE DESK
-          </Typography>
-        </Toolbar>
+          DCB
+        </Typography>
 
-        <List sx={{ mt: 2 }}>
-
-          {menus
-            .filter((m) => has(m.permission))
-            .map((menu) => {
-
-              const active =
-                location.pathname === menu.path;
-
-              return (
-                <ListItemButton
-                  key={menu.text}
-                  component={Link}
-                  to={menu.path}
-                  sx={{
-                    mx: 2,
-                    my: .5,
-                    borderRadius: 2,
-                    py: 1.3,
-
-                    background: active
-                      ? "#2563EB"
-                      : "transparent",
-
-                    "&:hover": {
-                      background: active
-                        ? "#2563EB"
-                        : "rgba(255,255,255,.08)",
-                    },
-                  }}
-                >
-                  <ListItemIcon
-                    sx={{
-                      color: "#fff",
-                      minWidth: 42,
-                    }}
-                  >
-                    {menu.icon}
-                  </ListItemIcon>
-
-                  <ListItemText
-                    primary={menu.text}
-                    primaryTypographyProps={{
-                      fontWeight: active ? 700 : 500,
-                    }}
-                  />
-                </ListItemButton>
-              );
-
-            })}
-
-        </List>
-
+        <Typography
+          color="text.secondary"
+          letterSpacing={2}
+        >
+          SERVICE DESK
+        </Typography>
       </Box>
 
-      <Box sx={{ p: 2 }}>
+      {/* Menu */}
+      <List
+        sx={{
+          px: 2,
+          py: 2,
+          flexGrow: 1,
+        }}
+      >
+        {menus
+          .filter((menu) => hasPermission(menu.permission))
+          .map((menu) => {
+            const active = location.pathname === menu.path;
 
+            return (
+              <ListItemButton
+                key={menu.title}
+                component={Link}
+                to={menu.path}
+                sx={{
+                  borderRadius: 3,
+                  mb: 1,
+                  py: 1.4,
+
+                  bgcolor: active
+                    ? "#005BAC"
+                    : "transparent",
+
+                  color: active
+                    ? "#fff"
+                    : "#334155",
+
+                  transition: ".25s",
+
+                  "&:hover": {
+                    bgcolor: active
+                      ? "#005BAC"
+                      : "#F1F5F9",
+                  },
+                }}
+              >
+                <ListItemIcon
+                  sx={{
+                    color: active
+                      ? "#fff"
+                      : "#64748B",
+                    minWidth: 40,
+                  }}
+                >
+                  {menu.icon}
+                </ListItemIcon>
+
+                <ListItemText
+                  primary={menu.title}
+                  primaryTypographyProps={{
+                    fontWeight: active ? 700 : 500,
+                  }}
+                />
+              </ListItemButton>
+            );
+          })}
+      </List>
+
+      <Divider />
+
+      {/* Logout */}
+      <Box
+        sx={{
+          p: 2,
+        }}
+      >
         <ListItemButton
-          onClick={() => dispatch(logout())}
           component={Link}
           to="/"
+          onClick={() => dispatch(logout())}
           sx={{
-            borderRadius: 2,
+            borderRadius: 3,
+            color: "#EF4444",
 
             "&:hover": {
-              background: "#DC2626",
+              bgcolor: "#FEF2F2",
             },
           }}
         >
-          <ListItemIcon sx={{ color: "#fff" }}>
-            <Logout />
+          <ListItemIcon
+            sx={{
+              color: "#EF4444",
+            }}
+          >
+            <LogoutRounded />
           </ListItemIcon>
 
-          <ListItemText
-            primary="Logout"
-          />
+          <ListItemText primary="Logout" />
         </ListItemButton>
-
       </Box>
-
     </Drawer>
   );
 }

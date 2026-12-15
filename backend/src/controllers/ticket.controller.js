@@ -4,7 +4,7 @@ import ticketService from "../services/ticket.service.js";
 
 import {
   createNotification,
-  createNotificationForRoles,
+  createNotificationForPermissions,
   recordTicketActivity,
 } from "../services/ticket.utility.js";
 
@@ -14,12 +14,15 @@ export const createTicket = async (req, res) => {
   try {
 
     const {
-      title,
-      description,
-      category,
-      priority,
-      teamId,
-    } = req.body;
+  title,
+  description,
+  category,
+  priority,
+  teamId,
+  serverDetails,
+  applicationName,
+  applicationOwner,
+} = req.body;
 
     if (
       !title?.trim() ||
@@ -35,16 +38,19 @@ export const createTicket = async (req, res) => {
     }
 
     const { ticket, ticketNumber } =
-      await ticketService.createTicket(
-        {
-          title: title.trim(),
-          description: description.trim(),
-          category,
-          priority,
-          teamId,
-        },
-        req.user.id
-      );
+  await ticketService.createTicket(
+    {
+      title: title.trim(),
+      description: description.trim(),
+      category,
+      priority,
+      teamId,
+      serverDetails: serverDetails?.trim() || null,
+      applicationName: applicationName?.trim() || null,
+      applicationOwner: applicationOwner?.trim() || null,
+    },
+    req.user.id
+  );
 
     await createNotification({
       userId: req.user.id,
@@ -54,8 +60,8 @@ export const createTicket = async (req, res) => {
       message: `${ticketNumber} created successfully.`,
     });
 
-    await createNotificationForRoles(
-      ["ADMIN", "SUPER_ADMIN"],
+    createNotificationForPermissions(
+  ["notification.view", "ticket.view_all"],
       "New Ticket",
       `${ticketNumber} has been created.`,
       ticket.id,

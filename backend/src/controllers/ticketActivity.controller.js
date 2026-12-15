@@ -12,7 +12,7 @@ export const getTicketActivity = async (req, res) => {
       req.params.id
     );
 
-    if (!canAccessTicket(req.user, ticket)) {
+    if (!await canAccessTicket(req.user, ticket)) {
       return res.status(403).json({
         message: "Access denied",
       });

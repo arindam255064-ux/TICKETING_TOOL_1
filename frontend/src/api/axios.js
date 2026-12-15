@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:5050/api",
+  baseURL: import.meta.env.VITE_API_URL || "/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -12,9 +12,9 @@ api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+    if (token && !config.headers.Authorization) {
+  config.headers.Authorization = `Bearer ${token}`;
+}
 
     return config;
   },
@@ -25,8 +25,19 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const url = error.config?.url || "";
+
+    const isAuthFlow =
+      url.includes("/auth/login") ||
+      url.includes("/auth/mfa/");
+
+    if (
+      error.response?.status === 401 &&
+      !isAuthFlow &&
+      localStorage.getItem("token")
+    ) {
       localStorage.removeItem("token");
+      localStorage.removeItem("user");
       window.location.href = "/";
     }
 

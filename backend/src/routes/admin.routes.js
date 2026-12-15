@@ -10,7 +10,11 @@ import {
   updateUser,
   resetUserPassword,
   deactivateUser,
+  activateUser,
   adminUpdateTicket,
+  getUsersWithoutTeam,
+  assignUserToTeam,
+  removeUserFromTeam,
 } from "../controllers/admin.controller.js";
 
 import {
@@ -78,6 +82,13 @@ router.delete(
   deactivateUser
 );
 
+router.patch(
+  "/users/:id/activate",
+  authenticate,
+  hasPermission("user.update"),
+  activateUser
+);
+
 /*
 |--------------------------------------------------------------------------
 | Ticket Management
@@ -110,6 +121,37 @@ router.get(
   hasPermission("team.view"),
   getAllTeams
 );
+
+
+// ==================================================
+// TEAM MEMBERS
+// ==================================================
+
+router.get(
+  "/teams/:teamId/available-users",
+  authenticate,
+  hasPermission("team.update"),
+  getUsersWithoutTeam
+);
+
+router.patch(
+  "/teams/:teamId/members",
+  authenticate,
+  hasPermission("team.update"),
+  assignUserToTeam
+);
+
+router.delete(
+  "/teams/:teamId/members/:userId",
+  authenticate,
+  hasPermission("team.update"),
+  removeUserFromTeam
+);
+
+
+// ==================================================
+// TEAM DETAILS
+// ==================================================
 
 router.get(
   "/teams/:id",

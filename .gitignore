@@ -18,3 +18,20 @@ ticketing-backup.db
 .vscode/
 dist/
 build/
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Temporary administrative utilities
+backend/reset-admin-password.js
+# Accidental duplicate source files
+frontend/src/pages/Profile/src/

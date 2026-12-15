@@ -1,10 +1,15 @@
 import express from "express";
 
-import { authenticate, authorize } from "../auth.js";
+import { authenticate } from "../auth.js";
 
 import {
   getTeams,
-  createTeam
+  createTeam,
+  getAllTeams,
+  getTeamDetails,
+  updateTeam,
+  deactivateTeam,
+  activateTeam
 } from "../controllers/team.controller.js";
 import { hasPermission } from "../middleware/permission.middleware.js";
 
@@ -29,11 +34,59 @@ router.get(
 |--------------------------------------------------------------------------
 */
 
+// router.post(
+//   "/",
+//   authenticate,
+//   hasPermission("team.create"),
+//   createTeam
+// );
+
+/*
+|--------------------------------------------------------------------------
+| Admin Team Management
+|--------------------------------------------------------------------------
+*/
+
 router.post(
   "/",
   authenticate,
   hasPermission("team.create"),
   createTeam
+);
+
+router.get(
+  "/admin",
+  authenticate,
+  hasPermission("team.view"),
+  getAllTeams
+);
+
+router.get(
+  "/:id",
+  authenticate,
+  hasPermission("team.view"),
+  getTeamDetails
+);
+
+router.patch(
+  "/:id",
+  authenticate,
+  hasPermission("team.update"),
+  updateTeam
+);
+
+router.delete(
+  "/:id",
+  authenticate,
+  hasPermission("team.deactivate"),
+  deactivateTeam
+);
+
+router.patch(
+  "/:id/activate",
+  authenticate,
+  hasPermission("team.update"),
+  activateTeam
 );
 
 export default router;

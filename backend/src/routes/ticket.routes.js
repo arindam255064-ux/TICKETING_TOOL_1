@@ -16,7 +16,9 @@ import {
   downloadAttachment,
 } from "../controllers/ticketAttachment.controller.js";
 import upload from "../upload.js";
-
+import {
+  updateTicket,
+} from "../controllers/ticketUpdate.controller.js";
 import {
     addComment,
 } from "../controllers/ticketComment.controller.js";
@@ -44,7 +46,7 @@ router.post(
   createTicket
 );
 
-export default router;
+
 
 
 router.get(
@@ -83,13 +85,7 @@ router.get(
   hasPermission("ticket.view"),
   getTicketAttachments
 );
-router.post(
-  "/:id/attachments",
-  authenticate,
-  hasPermission("ticket.update"),
-  upload.array("file", 5),
-  uploadTicketAttachments
-);
+router.post("/:id/attachments", authenticate, hasPermission("ticket.attachment"), upload.array("file", 5), uploadTicketAttachments);
 router.get(
   "/attachments/:id/download",
   authenticate,
@@ -98,12 +94,7 @@ router.get(
 );
 
 
-router.post(
-    "/:id/comments",
-    authenticate,
-    hasPermission("ticket.update"),
-    addComment
-);
+router.post("/:id/comments", authenticate, hasPermission("ticket.comment"), addComment);
 
 router.patch(
   "/:id/assign",
@@ -119,3 +110,13 @@ router.patch(
     hasPermission("ticket.update"),
     updateTicketStatus
 );
+
+router.patch(
+  "/:id",
+  authenticate,
+  hasPermission("ticket.update"),
+  updateTicket
+);
+
+
+export default router;

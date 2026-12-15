@@ -99,9 +99,10 @@ export const searchTickets = async (req, res) => {
 
 export const getTicketById = async (req, res) => {
   try {
-
-    const ticket =
-      await ticketQueryService.getTicket(req.params.id);
+    const ticket = await ticketQueryService.getTicket(
+      req.params.id,
+      req.user
+    );
 
     if (!ticket) {
       return res.status(404).json({
@@ -109,33 +110,13 @@ export const getTicketById = async (req, res) => {
       });
     }
 
-    if (
-      req.user.role === "USER" &&
-      ticket.createdById !== req.user.id
-    ) {
-      return res.status(403).json({
-        message: "Access denied",
-      });
-    }
-
-    if (
-      req.user.role === "TEAM" &&
-      ticket.assignedTeamId !== req.user.teamId
-    ) {
-      return res.status(403).json({
-        message: "Access denied",
-      });
-    }
-
     return res.json(ticket);
 
   } catch (error) {
-
     console.error("Ticket details error:", error);
 
     return res.status(500).json({
       message: "Unable to load ticket",
     });
-
   }
 };

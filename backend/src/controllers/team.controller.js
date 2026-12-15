@@ -133,3 +133,31 @@ export const deactivateTeam = async (req, res) => {
   }
 
 };
+
+
+export const activateTeam = async (req, res) => {
+
+  try {
+
+    const team =
+      await teamService.activateTeam(
+        req.params.id,
+        req.user
+      );
+
+    return res.json({
+      message: "Team activated successfully",
+      team,
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    return res.status(400).json({
+      message: error.message,
+    });
+
+  }
+
+};

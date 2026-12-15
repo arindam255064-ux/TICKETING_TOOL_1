@@ -55,7 +55,7 @@ export default function NotificationBell() {
   async function markRead(
     notification
   ) {
-    if (!notification.is_read) {
+    if (!notification.isRead) {
       await api.patch(
         `/notifications/${notification.id}/read`
       );
@@ -127,13 +127,13 @@ export default function NotificationBell() {
                 <Link
                   key={notification.id}
                   className={
-                    notification.is_read
+                    notification.isRead
                       ? "notification-item"
                       : "notification-item notification-unread"
                   }
                   to={
-                    notification.ticket_id
-                      ? `/tickets/${notification.ticket_id}`
+                    notification.ticketId
+                      ? `/tickets/${notification.ticketId}`
                       : "/"
                   }
                   onClick={() =>
@@ -150,7 +150,7 @@ export default function NotificationBell() {
 
                   <small>
                     {new Date(
-                      `${notification.created_at.replace(
+                      `${notification.createdAt.replace(
                         " ",
                         "T"
                       )}Z`

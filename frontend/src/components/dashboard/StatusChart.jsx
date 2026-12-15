@@ -1,69 +1,167 @@
 import {
+  Paper,
+  Typography,
+  Box,
+  Divider,
+} from "@mui/material";
+
+import {
   PieChart,
   Pie,
   Cell,
-  Tooltip,
   ResponsiveContainer,
+  Tooltip,
 } from "recharts";
 
-import {
-  Paper,
-  Typography,
-} from "@mui/material";
-
 const COLORS = [
-  "#1976d2",
-  "#2e7d32",
-  "#ed6c02",
-  "#d32f2f",
+  "#2563EB",
+  "#F59E0B",
+  "#10B981",
+  "#EF4444",
+  "#8B5CF6",
 ];
 
 export default function StatusChart({
-  data,
+  data = [],
 }) {
 
   return (
 
-   <Paper className="dashboard-card" sx={{ p:3,height:350 }}>
+    <Paper
+      elevation={0}
+      sx={{
+        borderRadius: 4,
+        border: "1px solid #E5E7EB",
+        p: 3,
+      }}
+    >
+
       <Typography
         variant="h6"
-        mb={2}
+        fontWeight={700}
       >
-        Ticket Status
+        Ticket Overview
       </Typography>
 
-      <ResponsiveContainer
-        width="100%"
-        height="90%"
+      <Typography
+        color="text.secondary"
+        sx={{ mb: 3 }}
+      >
+        Distribution of tickets by status
+      </Typography>
+
+      <Box
+        sx={{
+          height: 260,
+        }}
       >
 
-        <PieChart>
+        {data.length === 0 ? (
 
-          <Pie
-            data={data}
-            dataKey="count"
-            nameKey="status"
-            outerRadius={100}
+          <Box
+            sx={{
+              height: "100%",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              color: "#94A3B8",
+            }}
+          >
+            No Data Available
+          </Box>
+
+        ) : (
+
+          <ResponsiveContainer>
+
+            <PieChart>
+
+              <Pie
+                data={data}
+                dataKey="count"
+                nameKey="status"
+                innerRadius={70}
+                outerRadius={95}
+                paddingAngle={3}
+              >
+
+                {data.map((item, index) => (
+
+                  <Cell
+                    key={index}
+                    fill={
+                      COLORS[
+                        index % COLORS.length
+                      ]
+                    }
+                  />
+
+                ))}
+
+              </Pie>
+
+              <Tooltip />
+
+            </PieChart>
+
+          </ResponsiveContainer>
+
+        )}
+
+      </Box>
+
+      <Divider sx={{ my: 2 }} />
+
+      <Box>
+
+        {data.map((item, index) => (
+
+          <Box
+            key={item.status}
+            display="flex"
+            justifyContent="space-between"
+            sx={{
+              py: .8,
+            }}
           >
 
-            {data.map((entry,index)=>(
-              <Cell
-                key={index}
-                fill={
-                  COLORS[
-                    index % COLORS.length
-                  ]
-                }
+            <Box
+              display="flex"
+              alignItems="center"
+              gap={1}
+            >
+
+              <Box
+                sx={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: "50%",
+                  bgcolor:
+                    COLORS[
+                      index % COLORS.length
+                    ],
+                }}
               />
-            ))}
 
-          </Pie>
+              <Typography>
 
-          <Tooltip />
+                {item.status}
 
-        </PieChart>
+              </Typography>
 
-      </ResponsiveContainer>
+            </Box>
+
+            <Typography
+              fontWeight={700}
+            >
+              {item.count}
+            </Typography>
+
+          </Box>
+
+        ))}
+
+      </Box>
 
     </Paper>
 

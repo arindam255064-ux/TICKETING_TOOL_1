@@ -1,13 +1,13 @@
 import "dotenv/config";
-
+import grievanceRoutes from "./routes/grievance.routes.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-
-import { authenticate, authorize } from "./auth.js";
+import userRoutes from "./routes/user.routes.js";
+import { authenticate } from "./auth.js";
 import path from "path";
 import fs from "fs";
 import upload from "./upload.js";
@@ -23,7 +23,8 @@ import { startSlaJob } from "./jobs/sla.job.js";
 import departmentRoutes from "./routes/department.routes.js";
 import roleRoutes from "./routes/role.routes.js";
 import permissionRoutes from "./routes/permission.routes.js";
-import rolePermissionRoutes from "./routes/role-permission.routes.js";
+// import rolePermissionRoutes from "./routes/role-permission.routes.js";
+import permissionSetRoutes from "./routes/permission-set.routes.js";
 import {
   sendEmail,
   verifyEmailService
@@ -62,7 +63,7 @@ app.use(
 
 app.use(express.json());
 app.use(morgan("dev"));
-
+app.use("/api/permission-sets", permissionSetRoutes);
 
 /*
 |--------------------------------------------------------------------------
@@ -84,6 +85,7 @@ app.get("/api/health", (req, res) => {
 */
 
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 
 /*
 |--------------------------------------------------------------------------
@@ -112,10 +114,10 @@ app.use(
   "/api/admin/permissions",
   permissionRoutes
 );
-app.use(
-  "/api/admin/roles",
-  rolePermissionRoutes
-);
+// app.use(
+//   "/api/admin/roles",
+//   rolePermissionRoutes
+// );
 
 
 /*
@@ -123,7 +125,7 @@ app.use(
 | 404 Handler
 |--------------------------------------------------------------------------
 */
-
+app.use("/api/grievances", grievanceRoutes);
 app.use((req, res) => {
   return res.status(404).json({
     message: "API route not found"

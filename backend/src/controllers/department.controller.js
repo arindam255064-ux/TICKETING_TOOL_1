@@ -1,6 +1,14 @@
 import departmentService from "../services/department.service.js";
 
-export const createDepartment = async (req, res) => {
+
+// ==================================================
+// CREATE DEPARTMENT
+// ==================================================
+
+export const createDepartment = async (
+  req,
+  res
+) => {
 
   try {
 
@@ -11,9 +19,12 @@ export const createDepartment = async (req, res) => {
       );
 
     return res.status(201).json({
+
       message:
         "Department created successfully",
+
       department,
+
     });
 
   } catch (error) {
@@ -21,7 +32,10 @@ export const createDepartment = async (req, res) => {
     console.error(error);
 
     return res.status(400).json({
-      message: error.message,
+
+      message:
+        error.message,
+
     });
 
   }
@@ -29,27 +43,49 @@ export const createDepartment = async (req, res) => {
 };
 
 
-export const getDepartments = async (req, res) => {
+// ==================================================
+// GET ALL DEPARTMENTS
+// Active + Inactive
+// ==================================================
+
+export const getDepartments = async (
+  req,
+  res
+) => {
+
   try {
 
     const departments =
       await departmentService.getAllDepartments();
 
-    return res.json(departments);
+    return res.json(
+      departments
+    );
 
   } catch (error) {
 
     console.error(error);
 
     return res.status(500).json({
-      message: "Unable to load departments",
+
+      message:
+        "Unable to load departments",
+
     });
 
   }
+
 };
 
 
-export const getDepartmentDetails = async (req, res) => {
+// ==================================================
+// GET DEPARTMENT DETAILS
+// ==================================================
+
+export const getDepartmentDetails = async (
+  req,
+  res
+) => {
 
   try {
 
@@ -58,14 +94,19 @@ export const getDepartmentDetails = async (req, res) => {
         req.params.id
       );
 
-    return res.json(department);
+    return res.json(
+      department
+    );
 
   } catch (error) {
 
     console.error(error);
 
     return res.status(404).json({
-      message: error.message,
+
+      message:
+        error.message,
+
     });
 
   }
@@ -73,7 +114,14 @@ export const getDepartmentDetails = async (req, res) => {
 };
 
 
-export const updateDepartment = async (req, res) => {
+// ==================================================
+// UPDATE DEPARTMENT
+// ==================================================
+
+export const updateDepartment = async (
+  req,
+  res
+) => {
 
   try {
 
@@ -85,8 +133,12 @@ export const updateDepartment = async (req, res) => {
       );
 
     return res.json({
-      message: "Department updated successfully",
+
+      message:
+        "Department updated successfully",
+
       department,
+
     });
 
   } catch (error) {
@@ -94,7 +146,10 @@ export const updateDepartment = async (req, res) => {
     console.error(error);
 
     return res.status(400).json({
-      message: error.message,
+
+      message:
+        error.message,
+
     });
 
   }
@@ -102,7 +157,14 @@ export const updateDepartment = async (req, res) => {
 };
 
 
-export const deactivateDepartment = async (req, res) => {
+// ==================================================
+// DEACTIVATE DEPARTMENT
+// ==================================================
+
+export const deactivateDepartment = async (
+  req,
+  res
+) => {
 
   try {
 
@@ -112,7 +174,10 @@ export const deactivateDepartment = async (req, res) => {
     );
 
     return res.json({
-      message: "Department deactivated successfully",
+
+      message:
+        "Department deactivated successfully",
+
     });
 
   } catch (error) {
@@ -120,7 +185,49 @@ export const deactivateDepartment = async (req, res) => {
     console.error(error);
 
     return res.status(400).json({
-      message: error.message,
+
+      message:
+        error.message,
+
+    });
+
+  }
+
+};
+
+
+// ==================================================
+// ACTIVATE DEPARTMENT
+// ==================================================
+
+export const activateDepartment = async (
+  req,
+  res
+) => {
+
+  try {
+
+    await departmentService.activateDepartment(
+      req.params.id,
+      req.user
+    );
+
+    return res.json({
+
+      message:
+        "Department activated successfully",
+
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    return res.status(400).json({
+
+      message:
+        error.message,
+
     });
 
   }

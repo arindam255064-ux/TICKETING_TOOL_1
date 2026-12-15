@@ -18,6 +18,7 @@ const router = express.Router();
 router.post(
   "/",
   authenticate,
+  hasPermission("permission.create"),
   createPermission
 );
 

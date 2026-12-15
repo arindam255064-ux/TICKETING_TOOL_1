@@ -388,15 +388,15 @@ p {
 |--------------------------------------------------------------------------
 */
 
-label {
+/* label {
   display: block;
   margin: 17px 0;
 
   color: #27364d;
   font-weight: 650;
-}
+} */
 
-input,
+/* input,
 select,
 textarea {
   width: 100%;
@@ -414,7 +414,7 @@ textarea {
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
-}
+} */
 
 input:focus,
 select:focus,
@@ -1101,4 +1101,30 @@ a:hover {
   padding: 20px;
   text-align: center;
   color: #667085;
+}
+
+
+/* =========================================================
+   Material UI form controls
+   Prevent global form styles from breaking MUI TextField
+   ========================================================= */
+
+.MuiFormControl-root label,
+.MuiTextField-root label {
+  margin: 0 !important;
+  color: rgba(0, 0, 0, 0.6);
+  font-weight: 400;
+}
+
+.MuiFormControl-root input,
+.MuiFormControl-root textarea {
+  margin-top: 0 !important;
+  background: transparent;
+  box-shadow: none;
+}
+
+.MuiFormControl-root input:focus,
+.MuiFormControl-root textarea:focus {
+  border-color: inherit;
+  box-shadow: none;
 }

@@ -1,23 +1,25 @@
+
 import express from "express";
-
 import { authenticate } from "../auth.js";
-
-//import { getDashboard } from "../controllers/dashboard.controller.js";
+import { hasPermission } from "../middleware/permission.middleware.js";
 import {
   getDashboard,
   getRecentTickets
 } from "../controllers/dashboard.controller.js";
+
 const router = express.Router();
 
 router.get(
-    "/",
-    authenticate,
-    getDashboard
+  "/",
+  authenticate,
+  hasPermission("dashboard.view"),
+  getDashboard
 );
 
 router.get(
   "/recent",
   authenticate,
+  hasPermission("dashboard.view"),
   getRecentTickets
 );
 

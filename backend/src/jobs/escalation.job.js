@@ -3,7 +3,7 @@ import escalationRepository from "../repositories/escalation.repository.js";
 import { audit } from "../services/audit.service.js";
 
 import {
-  createNotificationForRoles,
+  createNotificationForPermissions,
 } from "../services/ticket.utility.js";
 
 const RESPONSE_TIME_MINUTES = 15;
@@ -40,8 +40,8 @@ async function checkTicketEscalations() {
         }
       );
 
-      await createNotificationForRoles(
-        ["ADMIN", "SUPER_ADMIN"],
+      createNotificationForPermissions(
+  ["notification.view", "ticket.view_all"],
         "Ticket Escalated",
         `${ticket.ticketNumber} has been automatically escalated.`,
         ticket.id,

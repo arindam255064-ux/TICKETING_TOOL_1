@@ -10,121 +10,124 @@ class AdminService {
 
   async createAccount(data, actor) {
 
-    const {
-      accountType,
-      name,
-      email,
-      password,
-      teamName,
-    } = data;
+  const {
+    name,
+    email,
+    password,
+    roleId,
+    departmentId,
+    teamId,
+  } = data;
 
-    const normalizedEmail =
-      email.trim().toLowerCase();
+  const normalizedEmail = email.trim().toLowerCase();
 
-    const existingUser =
-      await adminRepository.findUserByEmail(
-        normalizedEmail
-      );
+  const existingUser =
+    await adminRepository.findUserByEmail(
+      normalizedEmail
+    );
 
-    if (existingUser) {
-      throw new Error(
-        "An account already exists with this email"
-      );
-    }
+  if (existingUser) {
+    throw new Error(
+      "An account already exists with this email"
+    );
+  }
 
-    let teamId = null;
+  const passwordHash =
+    await bcrypt.hash(password, 12);
 
-    if (accountType === "TEAM") {
+  const user =
+    await adminRepository.createUser({
 
-      const existingTeam =
-        await adminRepository.findTeamByName(
-          teamName
-        );
+      name: name.trim(),
 
-      if (existingTeam) {
-        throw new Error(
-          "A team already exists with this name"
-        );
-      }
+      email: normalizedEmail,
 
-      const team =
-        await adminRepository.createTeam(
-          teamName.trim()
-        );
+      passwordHash,
 
-      teamId = team.id;
-
-    }
-
-    const passwordHash =
-      await bcrypt.hash(password, 12);
-
-    const user =
-      await adminRepository.createUser({
-
-        name: name.trim(),
-
-        email: normalizedEmail,
-
-        passwordHash,
-
-        role: {
-          connect: {
-            name: accountType,
-          },
+      role: {
+        connect: {
+          id: roleId,
         },
+      },
 
-        team:
-          teamId
-            ? {
-                connect: {
-                  id: teamId,
-                },
-              }
-            : undefined,
+      department:
+        departmentId
+          ? {
+              connect: {
+                id: departmentId,
+              },
+            }
+          : undefined,
 
-      });
-
-    const token = uuid();
-
-    await adminRepository.createPasswordReset({
-
-      userId: user.id,
-
-      token,
-
-      expiresAt: new Date(
-        Date.now() +
-        24 * 60 * 60 * 1000
-      ),
+      team:
+        teamId
+          ? {
+              connect: {
+                id: teamId,
+              },
+            }
+          : undefined,
 
     });
 
-    await sendEmail({
+  const token = uuid();
 
-      to: normalizedEmail,
+  await adminRepository.createPasswordReset({
 
-      subject:
-        "DCB Service Desk Account Created",
+    userId: user.id,
 
-      html: `
-      <h2>Welcome</h2>
+    token,
 
-      <p>Your account has been created.</p>
+    expiresAt: new Date(
+      Date.now() + 24 * 60 * 60 * 1000
+    ),
 
-      <a href="http://localhost:5173/reset-password/${token}">
-      Set Password
-      </a>
+  });
+
+  await sendEmail({
+
+    to: normalizedEmail,
+
+    subject:
+      "DCB Service Desk Account Created",
+
+    html: `
+        <h2>Welcome</h2>
+
+        <p>Your account has been created.</p>
+
+        <a href="http://localhost:5173/reset-password/${token}">
+            Set Password
+        </a>
       `,
 
-    });
+  });
 
-    return {
-      user,
+  await audit(
+
+    actor.id,
+
+    "CREATE_USER",
+
+    "USER",
+
+    user.id,
+
+    {
+      email: user.email,
+      roleId,
+      departmentId,
       teamId,
-    };
+    }
 
-  }
+  );
+
+  return {
+    user,
+    teamId,
+  };
+
+}
 
   async getUsers() {
 
@@ -150,25 +153,18 @@ async updateUser(id, body, currentUser) {
   const {
     name,
     email,
-    role,
+    roleId,
+    departmentId,
     teamId,
-    active,
   } = body;
-
-  const allowedRoles = [
-    "USER",
-    "TEAM",
-    "ADMIN",
-    "SUPER_ADMIN",
-  ];
 
   if (
     !name?.trim() ||
     !email?.trim() ||
-    !allowedRoles.includes(role)
+    !roleId
   ) {
     throw new Error(
-      "Valid name, email and role are required"
+      "Name, Email and Role are required"
     );
   }
 
@@ -181,7 +177,7 @@ async updateUser(id, body, currentUser) {
 
   const duplicate =
     await adminRepository.findUserByEmailExcept(
-      email.trim(),
+      email.trim().toLowerCase(),
       id
     );
 
@@ -191,61 +187,34 @@ async updateUser(id, body, currentUser) {
     );
   }
 
-  if (
-    id === currentUser.id &&
-    active === false
-  ) {
-    throw new Error(
-      "You cannot deactivate your own account"
-    );
-  }
-
-  let finalTeamId = null;
-
-  if (role === "TEAM") {
-
-    if (!teamId) {
-      throw new Error(
-        "A team must be selected"
-      );
-    }
-
-    const team =
-      await adminRepository.findTeamById(
-        teamId
-      );
-
-    if (!team) {
-      throw new Error(
-        "Selected team does not exist"
-      );
-    }
-
-    finalTeamId = team.id;
-
-  }
-
   await adminRepository.updateUser(id, {
 
     name: name.trim(),
 
     email: email.trim().toLowerCase(),
 
-    status: active
-      ? "ACTIVE"
-      : "INACTIVE",
-
     role: {
       connect: {
-        name: role,
+        id: roleId,
       },
     },
 
-    team:
-      finalTeamId
+    department:
+      departmentId
         ? {
             connect: {
-              id: finalTeamId,
+              id: departmentId,
+            },
+          }
+        : {
+            disconnect: true,
+          },
+
+    team:
+      teamId
+        ? {
+            connect: {
+              id: teamId,
             },
           }
         : {
@@ -265,31 +234,16 @@ async updateUser(id, body, currentUser) {
     id,
 
     {
-
-      oldName: existingUser.name,
-
-      newName: name.trim(),
-
-      oldEmail: existingUser.email,
-
-      newEmail: email.trim().toLowerCase(),
-
-      oldRole: existingUser.roleId,
-
-      newRole: role,
-
-      oldTeamId: existingUser.teamId,
-
-      newTeamId: finalTeamId,
-
-      active,
-
+      name,
+      email,
+      roleId,
+      departmentId,
+      teamId,
     }
 
   );
 
 }
-
 async resetUserPassword(id, currentUser) {
 
   const user =
@@ -379,6 +333,36 @@ async deactivateUser(id, currentUser) {
   );
 
 }
+
+
+async activateUser(id, currentUser) {
+
+  const user =
+    await adminRepository.findUserById(id);
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  if (user.status === "ACTIVE") {
+    throw new Error(
+      "User is already active"
+    );
+  }
+
+  await adminRepository.activateUser(id);
+
+  await audit(
+    currentUser.id,
+    "ACTIVATE_USER",
+    "USER",
+    id,
+    {}
+  );
+}
+
+
+
 
 }
 

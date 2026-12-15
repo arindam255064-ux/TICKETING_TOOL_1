@@ -1,5 +1,6 @@
+
 import { Outlet } from "react-router-dom";
-import { Box } from "@mui/material";
+import { Box, Toolbar } from "@mui/material";
 
 import Sidebar from "../components/sidebar/Sidebar";
 import Header from "../components/header/Header";
@@ -10,35 +11,48 @@ export default function MainLayout() {
       sx={{
         display: "flex",
         minHeight: "100vh",
-        background: "#F4F7FC",
+        bgcolor: "#F4F7FC",
       }}
     >
       {/* Sidebar */}
       <Sidebar />
 
-      {/* Right Side */}
+      {/* Main Area */}
       <Box
+        component="main"
         sx={{
-          flex: 1,
+          flexGrow: 1,
+          minWidth: 0,
           display: "flex",
           flexDirection: "column",
-          ml: "260px",
-          minHeight: "100vh",
         }}
       >
-        {/* Top Header */}
+        {/* Fixed Header */}
         <Header />
 
-        {/* Main Content */}
+        {/* Space equal to AppBar height */}
+        <Toolbar />
+
+        {/* Page */}
         <Box
           sx={{
             flex: 1,
-            p: 4,
-            background: "#F4F7FC",
+            pt: "90px",
+            px: 4,
+            pb: 4,
+            bgcolor: "#F5F7FB",
             overflow: "auto",
           }}
         >
-          <Outlet />
+          <Box
+            sx={{
+              width: "100%",
+              maxWidth: "100%",
+              mx: "auto",
+            }}
+          >
+            <Outlet />
+          </Box>
         </Box>
       </Box>
     </Box>

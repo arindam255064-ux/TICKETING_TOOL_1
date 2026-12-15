@@ -171,6 +171,35 @@ async deactivateTeam(id, currentUser) {
 
 }
 
+async activateTeam(id, currentUser) {
+
+  const team =
+    await teamRepository.findById(id);
+
+  if (!team) {
+    throw new Error("Team not found");
+  }
+
+  if (team.active) {
+    throw new Error("Team is already active");
+  }
+
+  const updated =
+    await teamRepository.activate(id);
+
+  await audit(
+    currentUser.id,
+    "ACTIVATE_TEAM",
+    "TEAM",
+    id,
+    {
+      teamName: team.name,
+    }
+  );
+
+  return updated;
+}
+
 }
 
 export default new TeamService();

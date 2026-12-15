@@ -6,6 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 
 import { sendEmail } from "../mailer.js";
 import adminService from "../services/admin.service.js";
+import userService from "../services/user.service.js";
 
 import {
   calculateSlaDeadlines,
@@ -75,6 +76,127 @@ export const getUsers = async (req, res) => {
   }
 
 };
+
+
+// ==================================================
+// GET USERS WITHOUT TEAM
+// ==================================================
+
+export const getUsersWithoutTeam = async (
+  req,
+  res
+) => {
+
+  try {
+
+    const users =
+      await userService.getUsersWithoutTeam();
+
+    return res.json(users);
+
+  } catch (error) {
+
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Unable to load available users",
+    });
+
+  }
+
+};
+
+
+// ==================================================
+// ASSIGN USER TO TEAM
+// ==================================================
+
+export const assignUserToTeam = async (
+  req,
+  res
+) => {
+
+  try {
+
+    const {
+      userId,
+      teamId,
+    } = req.body;
+
+    if (!userId || !teamId) {
+
+      return res.status(400).json({
+        message:
+          "userId and teamId are required",
+      });
+
+    }
+
+    const user =
+      await userService.assignUserToTeam(
+        userId,
+        teamId
+      );
+
+    return res.json({
+
+      message:
+        "User assigned to team successfully",
+
+      user,
+
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    return res.status(400).json({
+      message: error.message,
+    });
+
+  }
+
+};
+
+
+// ==================================================
+// REMOVE USER FROM TEAM
+// ==================================================
+
+export const removeUserFromTeam = async (
+  req,
+  res
+) => {
+
+  try {
+
+    const user =
+      await userService.removeUserFromTeam(
+        req.params.userId
+      );
+
+    return res.json({
+
+      message:
+        "User removed from team successfully",
+
+      user,
+
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    return res.status(400).json({
+      message: error.message,
+    });
+
+  }
+
+};
+
 
 
 export const getUserById = async (req, res) => {
@@ -197,6 +319,9 @@ export const deactivateUser = async (req, res) => {
 
   try {
 
+    console.log("===== DEACTIVATE API HIT =====");
+    console.log("User ID:", req.params.id);
+
     await adminService.deactivateUser(
       req.params.id,
       req.user
@@ -221,6 +346,36 @@ export const deactivateUser = async (req, res) => {
   }
 
 };
+
+
+export const activateUser = async (req, res) => {
+  try {
+    console.log("===== ACTIVATE USER API HIT =====");
+    console.log("User ID:", req.params.id);
+
+    await adminService.activateUser(
+      req.params.id,
+      req.user
+    );
+
+    return res.json({
+      message: "User activated successfully",
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    return res.status(
+      error.message === "User not found"
+        ? 404
+        : 400
+    ).json({
+      message: error.message,
+    });
+  }
+};
+
+
 
 export const adminUpdateTicket = async (req, res) => {
 

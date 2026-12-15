@@ -1,110 +1,188 @@
 import {
-
-Paper,
-Typography,
-Table,
-TableHead,
-TableRow,
-TableCell,
-TableBody,
-
+  Paper,
+  Typography,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  Chip,
+  Button,
+  Box,
 } from "@mui/material";
 
-export default function RecentTickets({
+import VisibilityIcon from "@mui/icons-material/Visibility";
 
-tickets,
+import { useNavigate } from "react-router-dom";
 
-}){
+function statusColor(status) {
+  switch (status) {
+    case "OPEN":
+      return "warning";
 
-return(
+    case "IN_PROGRESS":
+      return "info";
 
-<Paper className="dashboard-card" sx={{ p:3 }}>
-<Typography
-variant="h6"
-mb={2}
->
+    case "RESOLVED":
+      return "success";
 
-Recent Tickets
+    case "CLOSED":
+      return "default";
 
-</Typography>
-
-<Table>
-
-<TableHead>
-
-<TableRow>
-
-<TableCell>Ticket</TableCell>
-
-<TableCell>Title</TableCell>
-
-<TableCell>Status</TableCell>
-
-<TableCell>Priority</TableCell>
-
-</TableRow>
-
-</TableHead>
-
-<TableBody>
-
-{tickets.length===0?
-
-<TableRow>
-
-<TableCell
-colSpan={4}
-align="center"
->
-
-No tickets found
-
-</TableCell>
-
-</TableRow>
-
-:
-
-tickets.map(ticket=>(
-
-<TableRow key={ticket.id}>
-
-<TableCell>
-
-{ticket.ticketNumber}
-
-</TableCell>
-
-<TableCell>
-
-{ticket.title}
-
-</TableCell>
-
-<TableCell>
-
-{ticket.status}
-
-</TableCell>
-
-<TableCell>
-
-{ticket.priority}
-
-</TableCell>
-
-</TableRow>
-
-))
-
+    default:
+      return "primary";
+  }
 }
 
-</TableBody>
+function priorityColor(priority) {
+  switch (priority) {
+    case "LOW":
+      return "success";
 
-</Table>
+    case "MEDIUM":
+      return "warning";
 
-</Paper>
+    case "HIGH":
+      return "error";
 
-);
+    case "CRITICAL":
+      return "error";
 
+    default:
+      return "default";
+  }
+}
+
+export default function RecentTickets({
+  tickets = [],
+}) {
+  const navigate = useNavigate();
+
+  return (
+    <Paper
+      sx={{
+        p: 3,
+        borderRadius: 4,
+      }}
+    >
+      <Typography
+        variant="h6"
+        fontWeight={700}
+        mb={3}
+      >
+        Recent Tickets
+      </Typography>
+
+      {tickets.length === 0 ? (
+        <Box
+          sx={{
+            py: 8,
+            textAlign: "center",
+            color: "text.secondary",
+          }}
+        >
+          No recent tickets found.
+        </Box>
+      ) : (
+        <Table>
+
+          <TableHead>
+
+            <TableRow>
+
+              <TableCell>
+                <b>Ticket</b>
+              </TableCell>
+
+              <TableCell>
+                <b>Title</b>
+              </TableCell>
+
+              <TableCell>
+                <b>Status</b>
+              </TableCell>
+
+              <TableCell>
+                <b>Priority</b>
+              </TableCell>
+
+              <TableCell>
+                <b>Created</b>
+              </TableCell>
+
+              <TableCell align="center">
+                <b>Action</b>
+              </TableCell>
+
+            </TableRow>
+
+          </TableHead>
+
+          <TableBody>
+
+            {tickets.map((ticket) => (
+
+              <TableRow
+                key={ticket.id}
+                hover
+              >
+
+                <TableCell>
+                  {ticket.ticketNumber}
+                </TableCell>
+
+                <TableCell>
+                  {ticket.title}
+                </TableCell>
+
+                <TableCell>
+                  <Chip
+                    size="small"
+                    color={statusColor(ticket.status)}
+                    label={ticket.status}
+                  />
+                </TableCell>
+
+                <TableCell>
+                  <Chip
+                    size="small"
+                    color={priorityColor(ticket.priority)}
+                    label={ticket.priority}
+                  />
+                </TableCell>
+
+                <TableCell>
+                  {new Date(
+                    ticket.createdAt
+                  ).toLocaleDateString()}
+                </TableCell>
+
+                <TableCell align="center">
+
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<VisibilityIcon />}
+                    onClick={() =>
+                      navigate(
+                        `/tickets/${ticket.id}`
+                      )
+                    }
+                  >
+                    View
+                  </Button>
+
+                </TableCell>
+
+              </TableRow>
+
+            ))}
+
+          </TableBody>
+
+        </Table>
+      )}
+
+    </Paper>
+  );
 }

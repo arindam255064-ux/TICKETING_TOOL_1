@@ -1,3 +1,4 @@
+
 import ticketRepository from "../repositories/ticket.repository.js";
 
 import {
@@ -12,7 +13,7 @@ class TicketService {
     console.log("Received Team ID:", data.teamId);
 
     const team =
-    await ticketRepository.findTeam(data.teamId);
+      await ticketRepository.findTeam(data.teamId);
 
     console.log("Team Found:", team);
 
@@ -38,6 +39,12 @@ class TicketService {
         description: data.description,
 
         category: data.category,
+
+        serverDetails: data.serverDetails || null,
+
+        applicationName: data.applicationName || null,
+
+        applicationOwner: data.applicationOwner || null,
 
         priority: data.priority,
 

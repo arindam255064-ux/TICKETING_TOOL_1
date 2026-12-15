@@ -3,6 +3,9 @@ import { audit } from "./audit.service.js";
 
 class DepartmentService {
 
+  // --------------------------------------------------
+  // CREATE DEPARTMENT
+  // --------------------------------------------------
   async createDepartment(body, currentUser) {
 
     const {
@@ -11,7 +14,9 @@ class DepartmentService {
     } = body;
 
     if (!name?.trim()) {
-      throw new Error("Department name is required");
+      throw new Error(
+        "Department name is required"
+      );
     }
 
     const existing =
@@ -33,6 +38,8 @@ class DepartmentService {
         description:
           description?.trim() || null,
 
+        active: true,
+
       });
 
     await audit(
@@ -46,98 +53,214 @@ class DepartmentService {
     );
 
     return department;
-
   }
 
+
+  // --------------------------------------------------
+  // GET ALL DEPARTMENTS
+  // Active + Inactive
+  // --------------------------------------------------
   async getAllDepartments() {
-  return departmentRepository.findAll();
-}
 
-async getDepartmentDetails(id) {
+    return departmentRepository.findAll();
 
-  const department =
-    await departmentRepository.getDetails(id);
-
-  if (!department) {
-    throw new Error("Department not found");
   }
 
-  return department;
 
-}
+  // --------------------------------------------------
+  // GET DEPARTMENT DETAILS
+  // --------------------------------------------------
+  async getDepartmentDetails(id) {
 
-async updateDepartment(id, body, currentUser) {
+    const department =
+      await departmentRepository.getDetails(id);
 
-  const department =
-    await departmentRepository.findById(id);
+    if (!department) {
+      throw new Error(
+        "Department not found"
+      );
+    }
 
-  if (!department) {
-    throw new Error("Department not found");
+    return department;
   }
 
-  const existing =
-    await departmentRepository.findByName(
-      body.name.trim()
-    );
 
-  if (
-    existing &&
-    existing.id !== id
+  // --------------------------------------------------
+  // UPDATE DEPARTMENT
+  // --------------------------------------------------
+  async updateDepartment(
+    id,
+    body,
+    currentUser
   ) {
-    throw new Error(
-      "Department name already exists"
+
+    const department =
+      await departmentRepository.findById(id);
+
+    if (!department) {
+      throw new Error(
+        "Department not found"
+      );
+    }
+
+
+    if (!body.name?.trim()) {
+      throw new Error(
+        "Department name is required"
+      );
+    }
+
+
+    const existing =
+      await departmentRepository.findByName(
+        body.name.trim()
+      );
+
+    if (
+      existing &&
+      existing.id !== id
+    ) {
+      throw new Error(
+        "Department name already exists"
+      );
+    }
+
+
+    // -----------------------------------------------
+    // Determine active status
+    // -----------------------------------------------
+    let active = department.active;
+
+    if (typeof body.active === "boolean") {
+      active = body.active;
+    }
+
+
+    const updated =
+      await departmentRepository.update(
+        id,
+        {
+          name: body.name.trim(),
+
+          description:
+            body.description?.trim() || null,
+
+          active,
+        }
+      );
+
+
+    // -----------------------------------------------
+    // Audit
+    // -----------------------------------------------
+    await audit(
+      currentUser.id,
+      "UPDATE_DEPARTMENT",
+      "DEPARTMENT",
+      id,
+      {
+        oldName: department.name,
+        newName: updated.name,
+
+        oldDescription:
+          department.description,
+
+        newDescription:
+          updated.description,
+
+        oldActive:
+          department.active,
+
+        newActive:
+          updated.active,
+      }
     );
+
+
+    return updated;
   }
 
-  const updated =
-    await departmentRepository.update(id, {
-      name: body.name.trim(),
-      description:
-        body.description?.trim() || null,
-    });
 
-  await audit(
-    currentUser.id,
-    "UPDATE_DEPARTMENT",
-    "DEPARTMENT",
+  // --------------------------------------------------
+  // DEACTIVATE DEPARTMENT
+  // --------------------------------------------------
+  async deactivateDepartment(
     id,
-    {
-      oldName: department.name,
-      newName: updated.name,
-      oldDescription: department.description,
-      newDescription: updated.description,
+    currentUser
+  ) {
+
+    const department =
+      await departmentRepository.findById(id);
+
+    if (!department) {
+      throw new Error(
+        "Department not found"
+      );
     }
-  );
 
-  return updated;
-}
+    if (!department.active) {
+      throw new Error(
+        "Department is already inactive"
+      );
+    }
 
-async deactivateDepartment(id, currentUser) {
 
-  const department =
-    await departmentRepository.findById(id);
+    await departmentRepository.deactivate(id);
 
-  if (!department) {
-    throw new Error("Department not found");
+
+    await audit(
+      currentUser.id,
+      "DEACTIVATE_DEPARTMENT",
+      "DEPARTMENT",
+      id,
+      {
+        departmentName:
+          department.name,
+      }
+    );
+
   }
 
-  if (!department.active) {
-    throw new Error("Department is already inactive");
-  }
 
-  await departmentRepository.deactivate(id);
-
-  await audit(
-    currentUser.id,
-    "DEACTIVATE_DEPARTMENT",
-    "DEPARTMENT",
+  // --------------------------------------------------
+  // ACTIVATE DEPARTMENT
+  // --------------------------------------------------
+  async activateDepartment(
     id,
-    {
-      departmentName: department.name,
-    }
-  );
+    currentUser
+  ) {
 
-}
+    const department =
+      await departmentRepository.findById(id);
+
+    if (!department) {
+      throw new Error(
+        "Department not found"
+      );
+    }
+
+    if (department.active) {
+      throw new Error(
+        "Department is already active"
+      );
+    }
+
+
+    await departmentRepository.activate(id);
+
+
+    await audit(
+      currentUser.id,
+      "ACTIVATE_DEPARTMENT",
+      "DEPARTMENT",
+      id,
+      {
+        departmentName:
+          department.name,
+      }
+    );
+
+  }
 
 }
 

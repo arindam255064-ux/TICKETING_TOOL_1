@@ -4,7 +4,7 @@ import { audit } from "../services/audit.service.js";
 
 import {
   createNotification,
-  createNotificationForRoles,
+  createNotificationForPermissions,
   recordTicketActivity,
 } from "../services/ticket.utility.js";
 
@@ -40,13 +40,13 @@ async function checkSlaBreaches() {
         });
       }
 
-      await createNotificationForRoles(
-        ["ADMIN", "SUPER_ADMIN"],
-        "Response SLA breached",
-        `${ticket.ticketNumber} has breached response SLA.`,
-        ticket.id,
-        "WARNING"
-      );
+      await createNotificationForPermissions(
+  ["notification.view", "ticket.view_all"],
+  "Resolution SLA breached",
+  `${ticket.ticketNumber} has breached resolution SLA.`,
+  ticket.id,
+  "WARNING"
+);
 
       await audit(
         null,
@@ -94,13 +94,13 @@ async function checkSlaBreaches() {
         message: `${ticket.ticketNumber} has exceeded its resolution SLA.`,
       });
 
-      await createNotificationForRoles(
-        ["ADMIN", "SUPER_ADMIN"],
-        "Resolution SLA breached",
-        `${ticket.ticketNumber} has breached resolution SLA.`,
-        ticket.id,
-        "WARNING"
-      );
+      await createNotificationForPermissions(
+  ["notification.view", "ticket.view_all"],
+  "Resolution SLA breached",
+  `${ticket.ticketNumber} has breached resolution SLA.`,
+  ticket.id,
+  "WARNING"
+);
 
       await audit(
         null,

@@ -200,6 +200,18 @@ async deactivateUser(id) {
   });
 }
 
+
+async activateUser(id) {
+  return prisma.user.update({
+    where: {
+      id,
+    },
+    data: {
+      status: "ACTIVE",
+    },
+  });
+}
+
 }
 
 export default new AdminRepository();

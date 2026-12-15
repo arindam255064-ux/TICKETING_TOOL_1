@@ -1,24 +1,18 @@
+
 import prisma from "../prisma/client.js";
 
 class RoleRepository {
-
   async findById(id) {
     return prisma.role.findUnique({
-      where: {
-        id,
-      },
+      where: { id },
     });
   }
 
-
   async countUsers(id) {
-  return prisma.user.count({
-    where: {
-      roleId: id,
-    },
-  });
-}
-
+    return prisma.user.count({
+      where: { roleId: id },
+    });
+  }
 
   async findByName(name) {
     return prisma.role.findFirst({
@@ -39,37 +33,26 @@ class RoleRepository {
 
   async update(id, data) {
     return prisma.role.update({
-      where: {
-        id,
-      },
+      where: { id },
       data,
     });
   }
 
   async deactivate(id) {
     return prisma.role.update({
-      where: {
-        id,
-      },
-      data: {
-        active: false,
-      },
+      where: { id },
+      data: { active: false },
     });
   }
 
   async findAll() {
     return prisma.role.findMany({
-      where: {
-        active: true,
-      },
-      orderBy: {
-        name: "asc",
-      },
+      where: { active: true },
+      orderBy: { name: "asc" },
       include: {
         _count: {
           select: {
             users: true,
-            permissions: true,
           },
         },
       },
@@ -78,9 +61,7 @@ class RoleRepository {
 
   async getDetails(id) {
     return prisma.role.findUnique({
-      where: {
-        id,
-      },
+      where: { id },
       include: {
         users: {
           select: {
@@ -88,27 +69,16 @@ class RoleRepository {
             name: true,
             email: true,
           },
-          orderBy: {
-            name: "asc",
-          },
-        },
-        permissions: {
-          include: {
-            permission: true,
-          },
+          orderBy: { name: "asc" },
         },
         _count: {
           select: {
             users: true,
-            permissions: true,
           },
         },
       },
     });
   }
-
-  
-
 }
 
 export default new RoleRepository();

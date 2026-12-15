@@ -2,19 +2,33 @@ import prisma from "../prisma/client.js";
 
 class TeamRepository {
 
-  async findAll() {
+  async getAllForAdmin() {
+
   return prisma.team.findMany({
-    where: {
-      active: true,
-    },
+
     orderBy: {
       name: "asc",
     },
-    select: {
-      id: true,
-      name: true,
+
+    include: {
+      department: {
+        select: {
+          id: true,
+          name: true,
+          active: true,
+        },
+      },
+
+      _count: {
+        select: {
+          users: true,
+          tickets: true,
+        },
+      },
     },
+
   });
+
 }
 
   async findByName(name) {
@@ -28,18 +42,38 @@ class TeamRepository {
     });
   }
 
-  async findById(id) {
-    return prisma.team.findUnique({
-      where: {
-        id,
-      },
-      include: {
-        department: true,
-        users: true,
-        tickets: true,
-      },
-    });
-  }
+  // async findById(id) {
+  //   return prisma.team.findUnique({
+  //     where: {
+  //       id,
+  //     },
+  //     include: {
+  //       department: true,
+  //       users: true,
+  //       tickets: true,
+  //     },
+  //   });
+  // }
+
+
+async findAll() {
+  return prisma.team.findMany({
+    where: {
+      active: true,
+    },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      departmentId: true,
+      active: true,
+    },
+    orderBy: {
+      name: "asc",
+    },
+  });
+}
+
 
   async create(data) {
     return prisma.team.create({
@@ -156,6 +190,18 @@ async deactivate(id) {
     },
     data: {
       active: false,
+    },
+  });
+}
+
+
+async activate(id) {
+  return prisma.team.update({
+    where: {
+      id,
+    },
+    data: {
+      active: true,
     },
   });
 }

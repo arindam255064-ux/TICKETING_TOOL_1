@@ -14,6 +14,11 @@ class TicketAttachmentService {
 
   }
 
+  async getTicket(ticketId) {
+  return repository.findTicket(ticketId);
+}
+
+
   async upload(ticketId, files, userId) {
 
     const ticket = await repository.findTicket(ticketId);

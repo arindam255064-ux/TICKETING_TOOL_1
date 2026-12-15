@@ -67,6 +67,45 @@ class RolePermissionRepository {
 
   }
 
+  async getUserPermissions(userId) {
+  return prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
+    select: {
+      role: {
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          active: true,
+          permissions: {
+            where: {
+              permission: {
+                active: true,
+              },
+            },
+            include: {
+              permission: {
+                select: {
+                  id: true,
+                  name: true,
+                  description: true,
+                },
+              },
+            },
+            orderBy: {
+              permission: {
+                name: "asc",
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 }
 
 export default new RolePermissionRepository();
