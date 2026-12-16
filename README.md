@@ -1,16 +1,33 @@
+# TICKETING_TOOL
 
-# Ticketing Tool Starter
+## Ticketing Tool
 
-Stack: React + Vite, Node.js + Express, SQLite, JWT.
+A ticketing portal built with React, Vite, Node.js, Express, Prisma and PostgreSQL.
 
-## Run backend
+## Technology Stack
+
+- Frontend: React + Vite
+- Backend: Node.js + Express
+- Database: PostgreSQL
+- ORM: Prisma
+- Authentication: JWT
+
+## Run Backend
+
 ```bash
 cd backend
 npm install
-cp .env.example .env   # Windows: copy .env.example .env
+cp .env.example .env
 npm run seed
-npm run de
-## Run frontend
+npm run dev
+```
+
+Configure the local database connection and required environment variables in `backend/.env`.
+
+## Run Frontend
+
+Open another terminal:
+
 ```bash
 cd frontend
 npm install
@@ -19,12 +36,6 @@ npm run dev
 
 Open http://localhost:5173
 
-Demo accounts:
-- admin@dcbbank.local / Admin@123
-- user@dcbbank.local / User@123
-- itteam@dcbbank.local / Team@123
+## Security
 
-Local demo only. Before bank production, use SSO/MFA, PostgreSQL, HTTPS, secrets manager, malware scanning, SIEM, backups, VA/PT, SAST/DAST and formal approval.
-=======
-# TICKETING_portal
-TICKETING_portal
+Before production use, complete appropriate security reviews and obtain formal approval. Production should use secure authentication, MFA, HTTPS, managed secrets, monitoring, backups and security testing.
