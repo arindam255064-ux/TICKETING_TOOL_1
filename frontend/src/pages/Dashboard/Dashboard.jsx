@@ -22,7 +22,7 @@ import {
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
-  const [tickets, setTickets] = useState([]);
+  const [ticketGroups, setTicketGroups] = useState({ tickets: [], teamTickets: [], myTickets: [] });
 
   useEffect(() => {
     loadDashboard();
@@ -36,7 +36,7 @@ export default function Dashboard() {
       ]);
 
       setStats(dashboard);
-      setTickets(recent);
+      setTicketGroups(recent || { tickets: [], teamTickets: [], myTickets: [] });
     } catch (err) {
       console.error(err);
     } finally {
@@ -214,7 +214,9 @@ export default function Dashboard() {
       {/* ===================== RECENT TICKETS ===================== */}
 
       <RecentTickets
-        tickets={tickets}
+        tickets={ticketGroups.tickets || []}
+        teamTickets={ticketGroups.teamTickets || []}
+        myTickets={ticketGroups.myTickets || []}
       />
 
     </Box>

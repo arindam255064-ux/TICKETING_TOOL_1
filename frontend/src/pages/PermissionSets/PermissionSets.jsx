@@ -349,7 +349,93 @@ export default function PermissionSets() {
   );
 
   return (
-    <Box sx={{ p: { xs: 2, md: 3 } }}>
+    <Box
+      className="permission-sets-page"
+      sx={{
+        p: { xs: 1.5, md: 2.5 },
+        minHeight: "100vh",
+        background: "linear-gradient(135deg, #f5f8fd 0%, #edf3fb 100%)",
+        color: "#172b4d",
+        "& .MuiTypography-root": {
+          fontSize: "13px",
+          lineHeight: 1.55,
+        },
+        "& .MuiTypography-h4": {
+          fontSize: { xs: "21px", md: "25px" },
+          fontWeight: 800,
+          letterSpacing: "-0.6px",
+          color: "#142b4d",
+        },
+        "& .MuiTypography-h5": {
+          fontSize: "18px",
+          fontWeight: 750,
+          color: "#18365d",
+        },
+        "& .MuiTypography-h6": {
+          fontSize: "15px",
+          fontWeight: 700,
+          color: "#18365d",
+        },
+        "& .MuiTypography-body2": {
+          fontSize: "12px",
+          lineHeight: 1.6,
+        },
+        "& .MuiTypography-caption": {
+          fontSize: "11px",
+        },
+        "& .MuiPaper-root": {
+          borderRadius: "14px",
+          borderColor: "#e1e9f4",
+          boxShadow: "0 3px 14px rgba(31, 56, 88, 0.045)",
+          transition: "box-shadow 0.2s ease, border-color 0.2s ease",
+        },
+        "& .MuiPaper-root:hover": {
+          boxShadow: "0 7px 22px rgba(31, 56, 88, 0.09)",
+        },
+        "& .MuiButton-root": {
+          borderRadius: "9px",
+          textTransform: "none",
+          fontSize: "12px",
+          fontWeight: 700,
+          padding: "8px 16px",
+          boxShadow: "none",
+        },
+        "& .MuiButton-contained": {
+          background: "linear-gradient(135deg, #2463a8, #17477e)",
+        },
+        "& .MuiButton-contained:hover": {
+          background: "linear-gradient(135deg, #174f91, #103965)",
+          boxShadow: "0 5px 12px rgba(23, 71, 126, 0.2)",
+        },
+        "& .MuiChip-root": {
+          borderRadius: "7px",
+          fontSize: "11px",
+          fontWeight: 650,
+        },
+        "& .MuiChip-label": {
+          px: 1,
+        },
+        "& .MuiInputBase-root": {
+          borderRadius: "9px",
+          fontSize: "13px",
+          backgroundColor: "#fff",
+        },
+        "& .MuiInputLabel-root, & .MuiMenuItem-root": {
+          fontSize: "13px",
+        },
+        "& .MuiCheckbox-root": {
+          padding: "6px",
+        },
+        "& .MuiDialog-paper": {
+          borderRadius: "16px",
+          boxShadow: "0 18px 55px rgba(20, 43, 77, 0.18)",
+        },
+        "& .MuiAlert-root": {
+          borderRadius: "10px",
+          fontSize: "12px",
+        },
+      }}
+    >
       {/* PAGE HEADER */}
       <Box
         display="flex"
@@ -358,6 +444,20 @@ export default function PermissionSets() {
         flexWrap="wrap"
         gap={2}
         mb={3}
+        sx={{
+          p: { xs: 2, md: 2.5 },
+          borderRadius: "16px",
+          color: "#fff",
+          background: "linear-gradient(120deg, #173b68 0%, #2463a8 58%, #4388c7 100%)",
+          boxShadow: "0 10px 24px rgba(29, 76, 128, 0.16)",
+          "& .MuiTypography-root": { color: "#fff" },
+          "& .MuiTypography-root:last-of-type": { opacity: 0.82 },
+          "& .MuiButton-root": {
+            color: "#fff",
+            backgroundColor: "#17477e",
+            "&:hover": { backgroundColor: "#10365f" },
+          },
+        }}
       >
         <Box>
           <Typography variant="h4" fontWeight={700}>
@@ -407,14 +507,16 @@ export default function PermissionSets() {
             <Paper
               elevation={0}
               sx={{
-                p: 3,
+                p: 2.25,
                 height: "100%",
-                border: "1px solid #E2E8F0",
-                borderRadius: 3,
+                border: "1px solid #e1e9f4",
+                borderRadius: "14px",
+                background: "rgba(255,255,255,0.96)",
                 transition: "all 0.2s ease",
                 "&:hover": {
-                  boxShadow: "0 4px 15px rgba(15, 23, 42, 0.06)",
-                  borderColor: "#94A3B8",
+                  transform: "translateY(-2px)",
+                  boxShadow: "0 10px 24px rgba(31, 56, 88, 0.10)",
+                  borderColor: "#9bbce0",
                 },
               }}
             >
@@ -510,7 +612,15 @@ export default function PermissionSets() {
             Create your first Permission Set to get started.
           </Typography>
 
-          <Button variant="contained" onClick={openCreateDialog}>
+          <Button
+            variant="contained"
+            onClick={openCreateDialog}
+            sx={{
+              color: "#fff",
+              backgroundColor: "#17477e",
+              "&:hover": { backgroundColor: "#10365f" },
+            }}
+          >
             Create Permission Set
           </Button>
         </Paper>
@@ -520,11 +630,11 @@ export default function PermissionSets() {
       <Paper
         elevation={0}
         sx={{
-          mt: 4,
-          p: { xs: 2, md: 3 },
-          border: "1px solid #E2E8F0",
-          borderRadius: 3,
-          backgroundColor: "#FFFFFF",
+          mt: 3,
+          p: { xs: 1.75, md: 2.5 },
+          border: "1px solid #e1e9f4",
+          borderRadius: "16px",
+          background: "rgba(255,255,255,0.97)",
         }}
       >
         <Box display="flex" alignItems="center" gap={1.5} mb={1}>
@@ -874,6 +984,28 @@ export default function PermissionSets() {
         onClose={closeDialog}
         fullWidth
         maxWidth="md"
+        sx={{
+          "& .MuiDialog-paper": {
+            borderRadius: "16px",
+            boxShadow: "0 18px 55px rgba(20, 43, 77, 0.18)",
+          },
+          "& .MuiDialogTitle-root": {
+            fontSize: "18px",
+            fontWeight: 800,
+            color: "#18365d",
+            px: 3,
+            py: 2.25,
+          },
+          "& .MuiDialogContent-root": {
+            px: { xs: 2, md: 3 },
+            py: 2,
+          },
+          "& .MuiDialogActions-root": {
+            px: 3,
+            py: 2,
+            backgroundColor: "#f8fafd",
+          },
+        }}
       >
         <DialogTitle>
           {editingId
